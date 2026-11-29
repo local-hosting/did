@@ -99,9 +99,10 @@
     "check:vn": "node ../../scripts/check-vendor-neutral.mjs",
     "check:exports": "node scripts/validate-package-exports.mjs",
     "check:pack": "node scripts/check-publish-pack.mjs",
+    "check:dist-browser": "node scripts/check-dist-no-node-buffer.mjs",
     "check:audit": "node ../../scripts/check-deps-audit.mjs",
     "sync:legal": "node scripts/sync-package-legal.mjs",
-    "check": "yarn check:vn && yarn check:audit && yarn build && yarn typecheck && yarn check:exports && yarn sync:legal && yarn check:pack && yarn test"
+    "check": "yarn check:vn && yarn check:audit && yarn build && yarn typecheck && yarn check:exports && yarn sync:legal && yarn check:pack && yarn check:dist-browser && yarn test"
   },
   "dependencies": {
     "@noble/curves": "2.4.0",
