@@ -4,4 +4,4 @@ SPM package — `@local-hosting/did` Swift mirror (crypto + entity-signing; pari
 swift test --package-path packages/swift
 ```
 
-Fixture: `Tests/DidTests/Resources/crypto-parity.vectors.json` (kept in sync via `yarn generate:vectors` from repo root).
+Fixture: `Tests/DIDTests/Resources/crypto-parity.vectors.json` (kept in sync via `yarn generate:vectors` from repo root).

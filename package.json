@@ -7,11 +7,12 @@
     "packages/js"
   ],
   "scripts": {
+    "verify:toolchain": "node scripts/verify-toolchain.mjs",
     "generate:vectors": "yarn workspace @local-hosting/did build && node scripts/generate-crypto-parity-vectors.mjs",
     "build": "yarn workspace @local-hosting/did build",
     "typecheck": "yarn workspace @local-hosting/did typecheck",
     "test": "yarn workspace @local-hosting/did test",
-    "check": "yarn workspace @local-hosting/did check"
+    "check": "yarn verify:toolchain && yarn workspace @local-hosting/did check"
   },
   "engines": {
     "node": ">=26.0.0"

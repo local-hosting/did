@@ -18,17 +18,26 @@ export function defaultSigningKeyHkdfInfoV1(kind: string, prefix = 'identity.sig
   return `${prefix}.${normalized}`
 }
 
+export type SigningKeyHkdfRegistrySlice = {
+  hkdfInfoV1?: Readonly<Record<string, string>>
+  hkdfSaltV1?: string
+}
+
 export function resolveSigningKeyHkdfInfo(
   kind: string,
-  overrides?: Readonly<Record<string, string>>,
+  registry?: SigningKeyHkdfRegistrySlice,
   options?: SigningKeyHkdfOptions
 ): { salt: string; info: string } {
+  const registrySalt =
+    typeof registry?.hkdfSaltV1 === 'string' && registry.hkdfSaltV1.length > 0
+      ? registry.hkdfSaltV1
+      : ENTITY_SIGNING_KEY_HKDF_SALT_V1
   if (options?.info) {
     return {
-      salt: options.salt ?? ENTITY_SIGNING_KEY_HKDF_SALT_V1,
+      salt: options.salt ?? registrySalt,
       info: options.info
     }
   }
-  const info = overrides?.[kind] ?? defaultSigningKeyHkdfInfoV1(kind)
-  return { salt: options?.salt ?? ENTITY_SIGNING_KEY_HKDF_SALT_V1, info }
+  const info = registry?.hkdfInfoV1?.[kind] ?? defaultSigningKeyHkdfInfoV1(kind)
+  return { salt: options?.salt ?? registrySalt, info }
 }

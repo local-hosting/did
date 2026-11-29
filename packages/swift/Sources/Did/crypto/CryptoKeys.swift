@@ -14,7 +14,7 @@ public enum CryptoKeysError: Error {
 private let encryptionSchemeEcdhAesGcm: UInt8 = 0x01
 private let aesGcmNonceLength = 12
 
-func deriveEcdhAesGcmSymmetricKey(fromSharedSecret shared: Data) -> SymmetricKey {
+public func deriveEcdhAesGcmSymmetricKey(fromSharedSecret shared: Data) -> SymmetricKey {
   let ikm = shared.count > 1 ? shared.dropFirst() : shared
   return HKDF<CryptoKit.SHA256>.deriveKey(
     inputKeyMaterial: SymmetricKey(data: ikm),

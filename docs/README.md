@@ -34,9 +34,9 @@ Vendor-neutral decentralized identity for **secp256k1**: DID methods, resolution
 
 ## Swift source layout (`packages/swift`)
 
-SPM uses **`Sources/Did/`** (the Swift equivalent of JS `src/`). Subfolders mirror JS export domains — one **`Did`** module, no sub-targets:
+SPM uses **`Sources/DID/`** (the Swift equivalent of JS `src/`). Subfolders mirror JS export domains — one **`DID`** module (`import DID`), no sub-targets:
 
-| Folder under `Sources/Did/` | JS export |
+| Folder under `Sources/DID/` | JS export |
 | --- | --- |
 | `display/` | `@local-hosting/did/display` |
 | `crypto/` | `/crypto` |
@@ -46,7 +46,7 @@ SPM uses **`Sources/Did/`** (the Swift equivalent of JS `src/`). Subfolders mirr
 | `methods/key/` | `/methods/key` |
 | `methods/jwk/` | `/methods/jwk` |
 
-Tests: `Tests/DidTests/` (SPM convention, parallel to `packages/js/tests/`).
+Tests: `Tests/DIDTests/` (SPM convention, parallel to `packages/js/tests/`).
 
 ## Conformance
 

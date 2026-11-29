@@ -299,7 +299,7 @@ const doc = {
 }
 
 const vectorsPath = join(repoRoot, 'vectors/crypto-parity.vectors.json')
-const swiftPath = join(repoRoot, 'packages/swift/Tests/DidTests/Resources/crypto-parity.vectors.json')
+const swiftPath = join(repoRoot, 'packages/swift/Tests/DIDTests/Resources/crypto-parity.vectors.json')
 
 writeFileSync(vectorsPath, `${JSON.stringify(doc, null, 2)}\n`)
 copyFileSync(vectorsPath, swiftPath)

@@ -1,4 +1,4 @@
-import Did
+import DID
 import XCTest
 
 private struct CryptoParityVectors: Decodable {

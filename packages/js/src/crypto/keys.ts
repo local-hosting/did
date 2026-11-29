@@ -338,7 +338,7 @@ export function normalizeSeed(seed: Buffer | Uint8Array | string): Buffer {
 export function deriveSigningPrivateKeyFromSeed(
   seed: Buffer,
   entityKind: AliasEntityKind,
-  hkdfOptions?: SigningKeyHkdfOptions & { registryHkdfInfo?: Readonly<Record<string, string>> }
+  hkdfOptions?: SigningKeyHkdfOptions
 ): Buffer {
   if (seed.length < 32) {
     throw createError(
@@ -348,11 +348,7 @@ export function deriveSigningPrivateKeyFromSeed(
   }
   const ikm = new Uint8Array(seed)
   const registry = getEntitySigningRegistry()
-  const { salt, info } = resolveSigningKeyHkdfInfo(
-    entityKind,
-    hkdfOptions?.registryHkdfInfo ?? registry.hkdfInfoV1,
-    hkdfOptions
-  )
+  const { salt, info } = resolveSigningKeyHkdfInfo(entityKind, registry, hkdfOptions)
   const saltBytes = new TextEncoder().encode(salt)
   let infoBytes = new TextEncoder().encode(info)
   for (let attempt = 0; attempt < 8; attempt++) {

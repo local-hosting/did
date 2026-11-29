@@ -1,4 +1,4 @@
-import Did
+import DID
 import XCTest
 
 final class DisplayTests: XCTestCase {
