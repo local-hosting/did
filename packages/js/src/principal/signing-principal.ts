@@ -1,3 +1,4 @@
+import type { SeedInput } from '../types/bytes.js'
 import type { EntityKind } from '../types/alias.js'
 import type { SigningPrincipal } from '../types/identity.js'
 import { PrivateKey, PublicKey, generateKeysFromSeed, normalizeSeed } from '../crypto/keys.js'
@@ -21,7 +22,7 @@ export function entitySigningDidFromPublicKey(publicKey: PublicKey, kind: Entity
 }
 
 export async function createSigningPrincipalFromSeed(
-  seed: Buffer | Uint8Array | string,
+  seed: SeedInput,
   kind: EntityKind
 ): Promise<SigningPrincipal> {
   const seedBuf = normalizeSeed(seed)

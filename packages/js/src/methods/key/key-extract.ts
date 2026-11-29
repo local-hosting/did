@@ -1,4 +1,3 @@
-import { Buffer } from '../../platform/buffer.js'
 import { base58, base64url } from '@scure/base'
 import { createError } from '../../error.js'
 import { PublicKey } from '../../crypto/keys.js'
@@ -17,10 +16,10 @@ export function publicKeyFromMultibaseBody(keyString: string): PublicKey {
     }
     throw createError('DID_KEYLEN', `Unexpected public key length: ${raw.length}`)
   }
-  return new PublicKey(Buffer.from(raw))
+  return new PublicKey(raw)
 }
 
-export function extractPublicKeyFromDidKeySync(did: string): Buffer | null {
+export function extractPublicKeyFromDidKeySync(did: string): Uint8Array | null {
   try {
     if (!did.startsWith('did:key:')) {
       return null

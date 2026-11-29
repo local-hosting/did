@@ -49,6 +49,6 @@ Org dashboard: package page for [`@local-hosting/did`](https://socket.dev/npm/pa
 
 | Area | Notes |
 | --- | --- |
-| Runtime deps | `@noble/*`, `@scure/*` only (no `buffer` polyfill as of 0.1.4+) |
+| Runtime deps | `@noble/*`, `@scure/*` only (no npm `buffer`; portable `Uint8Array` as of 0.1.7) |
 | Repo lockfile | Vitest/Vite dev toolchain — fix in dev bumps; does not ship on npm |
 | `./testing` export | Vitest helpers; intended for consumer test harnesses, not app runtime |

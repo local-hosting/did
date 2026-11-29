@@ -1,4 +1,3 @@
-import { Buffer } from '../../platform/buffer.js'
 import { base64url } from '@scure/base'
 import type { DidMethod, DidResolutionResult } from '../../types/method.js'
 import type { JWK } from '../../types/crypto.js'
@@ -69,7 +68,8 @@ export const jwkMethod: DidMethod = {
   }
 }
 
-export function jwkToPublicKeyBuffer(jwk: JWK): Buffer {
+/** Compressed secp256k1 public key bytes (33 bytes). Name retained for callers. */
+export function jwkToPublicKeyBuffer(jwk: JWK): Uint8Array {
   return compressedPublicKeyFromJwk(jwk)
 }
 

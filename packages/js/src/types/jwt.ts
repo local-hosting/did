@@ -24,10 +24,10 @@ export type JWTVerifyOptions = {
 
 export type JWTSigner = {
   getIssuer(): string
-  signMessageForJwtWireFormat(message: Buffer): Promise<string>
-  sign?(message: Buffer): Promise<string>
+  signMessageForJwtWireFormat(message: Uint8Array): Promise<string>
+  sign?(message: Uint8Array): Promise<string>
 }
 
 export type JWTVerifier = {
-  verify(signature: Buffer, message: Buffer): Promise<boolean>
+  verify(signature: Uint8Array, message: Uint8Array): Promise<boolean>
 }

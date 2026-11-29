@@ -60,7 +60,7 @@ describe('crypto parity vectors (cross-SDK)', () => {
     for (const row of vectors.identities) {
       const { privateKey, publicKey } = await keysFromMnemonic(row.mnemonic)
       expect(privateKey.toHex(), `${row.id}.privateKey`).toBe(row.privateKeyHex)
-      expect(publicKey.toBuffer().toString('hex'), `${row.id}.publicKey`).toBe(row.publicKeyHex)
+      expect(publicKey.toHex(), `${row.id}.publicKey`).toBe(row.publicKeyHex)
       expect(signingDidFromPublicKey(publicKey), `${row.id}.did`).toBe(row.did)
 
       const extracted = tryExtractSigningPublicKeyHex(row.did)
@@ -145,6 +145,6 @@ describe('crypto parity vectors (cross-SDK)', () => {
     const row = vectors.identities[0]!
     const seed = Buffer.from(await mnemonicToSeed(row.mnemonic, '', wordlist))
     const derived = deriveSigningPrivateKeyFromSeed(seed, 'user', hkdfSalt)
-    expect(derived.toString('hex')).toBe(row.privateKeyHex)
+    expect(Buffer.from(derived).toString('hex')).toBe(row.privateKeyHex)
   })
 })

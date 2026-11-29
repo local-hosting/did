@@ -1,8 +1,9 @@
-import { Buffer } from '../platform/buffer.js'
+import { utf8Encode } from '../platform/bytes.js'
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 import { parseExpiresInStrict } from './time.js'
 import { createError } from '../error.js'
 import { base64url } from '@scure/base'
-import { bytesToHex, randomBytes } from '@noble/hashes/utils.js'
+import { randomBytes } from '@noble/hashes/utils.js'
 
 // Import types from centralized location
 import type { JWTOptions, JWTVerificationResult, JWTVerifyOptions } from '../types/jwt.js'
@@ -264,9 +265,9 @@ async function verifyJwtSignatureBytes(
     const paddedSignature = (encodedSig || '') + '='.repeat((4 - ((encodedSig || '').length % 4)) % 4)
     const signatureBytes = base64url.decode(paddedSignature)
     const dataToVerify = `${encodedHeader}.${encodedPayload}`
-    const dataBuffer = Buffer.from(dataToVerify, 'utf8')
+    const dataBuffer = utf8Encode(dataToVerify)
 
-    const isValidSignature = await verifier.verify(Buffer.from(signatureBytes), dataBuffer)
+    const isValidSignature = await verifier.verify(new Uint8Array(signatureBytes), dataBuffer)
     if (!isValidSignature) {
       void payload
       return { ok: false, result: { valid: false, error: 'Invalid JWT signature' } }
@@ -395,7 +396,7 @@ export class JWTUtils {
       // Sign the data
       const signature = await this.signData(dataToSign, signer)
       // Signature is a hex string, convert to bytes
-      const signatureBytes = Uint8Array.from(Buffer.from(signature, 'hex'))
+      const signatureBytes = hexToBytes(signature)
       const encodedSignature = base64url.encode(signatureBytes)
 
       // Combine to form JWT
@@ -413,7 +414,7 @@ export class JWTUtils {
    */
   private static async signData(data: string, signer: JWTSigner): Promise<string> {
     try {
-      const dataBuffer = Buffer.from(data, 'utf8')
+      const dataBuffer = utf8Encode(data)
       const signature = signer.sign
         ? await signer.sign(dataBuffer)
         : await signer.signMessageForJwtWireFormat(dataBuffer)

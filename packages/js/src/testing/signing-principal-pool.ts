@@ -1,3 +1,4 @@
+import type { SeedInput } from '../types/bytes.js'
 import type { EntityKind } from '../types/alias.js'
 import type { SigningPrincipal } from '../types/identity.js'
 import { createSigningPrincipalFromSeed } from '../principal/signing-principal.js'
@@ -7,7 +8,7 @@ export type SigningPrincipalPoolConfig = {
   size: number
   kind: EntityKind
   /** Seed bytes (or string) per slot — caller keeps labels deterministic. */
-  seedForSlot: (slotIndex: number) => Buffer | Uint8Array | string
+  seedForSlot: (slotIndex: number) => SeedInput
 }
 
 /**

@@ -1,4 +1,14 @@
-import { Buffer } from '../platform/buffer.js'
+import {
+  allocBytes,
+  concatBytes,
+  decodeBase64ToBytes,
+  encodeBytesToBase64,
+  bytesToHexString,
+  toBytes,
+  utf8Decode,
+  utf8Encode
+} from '../platform/bytes.js'
+import type { BytesLike, SeedInput } from '../types/bytes.js'
 import { hkdf as nobleHkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import type { AliasEntityKind } from '../types/alias.js'
@@ -29,7 +39,7 @@ export function deriveEcdhAesGcmKeyFromSharedSecret(sharedSecret: Uint8Array): U
  * Build ECDH+AES-GCM wire bytes (base64). Used by {@link PrivateKey.encrypt} and cross-SDK parity fixtures.
  */
 export async function buildEcdhAesGcmWireBase64(
-  message: Buffer,
+  message: BytesLike,
   recipientPublicKey: PublicKey,
   ephemeralPrivateKey: Uint8Array,
   nonce: Uint8Array
@@ -37,7 +47,7 @@ export async function buildEcdhAesGcmWireBase64(
   if (nonce.length !== AES_GCM_NONCE_LENGTH) {
     throw createError('CRYPTO_ENCRYPT', `nonce must be ${AES_GCM_NONCE_LENGTH} bytes`)
   }
-  const messageBytes = Uint8Array.from(message)
+  const messageBytes = toBytes(message)
   const recipientPublicKeyBytes = recipientPublicKey.toBuffer()
   const sharedSecret = secp256k1.getSharedSecret(ephemeralPrivateKey, recipientPublicKeyBytes)
   const encryptionKey = deriveEcdhAesGcmKeyFromSharedSecret(sharedSecret)
@@ -53,15 +63,15 @@ export async function buildEcdhAesGcmWireBase64(
   const ciphertext = await globalThis.crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: nonce as BufferSource, tagLength: 128 },
     cryptoKey,
-    messageBytes
+    messageBytes as BufferSource
   )
 
-  const combined = Buffer.alloc(1 + ephemeralPublicKey.length + nonce.length + ciphertext.byteLength)
+  const combined = allocBytes(1 + ephemeralPublicKey.length + nonce.length + ciphertext.byteLength)
   combined[0] = ENCRYPTION_SCHEME_ECDH_AESGCM
   combined.set(ephemeralPublicKey, 1)
   combined.set(nonce, 1 + ephemeralPublicKey.length)
   combined.set(new Uint8Array(ciphertext), 1 + ephemeralPublicKey.length + nonce.length)
-  return combined.toString('base64')
+  return encodeBytesToBase64(combined)
 }
 
 /**
@@ -70,18 +80,19 @@ export async function buildEcdhAesGcmWireBase64(
  * @convention ERROR-FAIL-FAST, EVENT-EMISSION
  */
 export class PrivateKey {
-  private key: Buffer
+  private key: Uint8Array
 
-  constructor(key: Buffer) {
-    this.key = key
+  constructor(key: BytesLike) {
+    const normalized = toBytes(key)
+    this.key = normalized
   }
 
-  toBuffer(): Buffer {
+  toBuffer(): Uint8Array {
     return this.key
   }
 
   toHex(): string {
-    return this.key.toString('hex')
+    return bytesToHexString(this.key)
   }
 
   toString(): string {
@@ -121,16 +132,16 @@ export class PrivateKey {
       const publicKeyPoint = secp256k1.getPublicKey(privateKeyUint8, false)
 
       // Store the full uncompressed public key
-      const publicKeyBuffer = Buffer.from(publicKeyPoint)
-      const publicKeyHex = publicKeyBuffer.toString('hex')
+      const publicKeyBytes = new Uint8Array(publicKeyPoint)
       void isIdentityFlow
-      return new PublicKey(publicKeyBuffer)
+      void publicKeyBytes
+      return new PublicKey(publicKeyBytes)
     } catch (error) {
       throw error
     }
   }
 
-  async signMessage(message: Buffer): Promise<string> {
+  async signMessage(message: BytesLike): Promise<string> {
     // Validate private key before proceeding - fail fast if invalid
     if (this.key.length !== 32) {
       throw createError('CRYPTO_KEYLEN', 'Invalid private key: must be exactly 32 bytes')
@@ -153,13 +164,11 @@ export class PrivateKey {
       // this call site survives any future refactor that creates a bare ECDSA without the flag.
       // `verifyMessage` must pass the same options to stay symmetric.
       const privateKeyUint8 = new Uint8Array(this.key)
-      const messageUint8 = new Uint8Array(message)
+      const messageUint8 = toBytes(message)
       const signature = secp256k1.sign(messageUint8, privateKeyUint8, { prehash: true, lowS: true })
 
       // Return the signature as a hex string
-      const signatureHex = Buffer.from(signature).toString('hex')
-
-      return signatureHex
+      return bytesToHexString(signature)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
 
@@ -171,7 +180,7 @@ export class PrivateKey {
    * Sign the JWT signing input (`base64url(header).base64url(payload)` UTF-8 bytes) using ES256K
    * with SHA-256 prehash (`prehash: true`, `lowS: true`), matching RFC 7518 ES256K expectations.
    */
-  async signMessageForJwtWireFormat(message: Buffer): Promise<string> {
+  async signMessageForJwtWireFormat(message: BytesLike): Promise<string> {
     if (this.key.length !== 32) {
       throw createError('CRYPTO_KEYLEN', 'Invalid private key: must be exactly 32 bytes')
     }
@@ -181,11 +190,9 @@ export class PrivateKey {
 
     try {
       const privateKeyUint8 = new Uint8Array(this.key)
-      const messageUint8 = new Uint8Array(message)
+      const messageUint8 = toBytes(message)
       const signature = secp256k1.sign(messageUint8, privateKeyUint8, { prehash: true, lowS: true })
-      const signatureHex = Buffer.from(signature).toString('hex')
-
-      return signatureHex
+      return bytesToHexString(signature)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       throw createError('CRYPTO_SIGNFAIL', `JWT wire-format signing failed: ${errorMessage}`)
@@ -198,9 +205,9 @@ export class PrivateKey {
    * Prefer {@link PrivateKey.encryptForRecipient} for naming clarity at call sites.
    * For a pre-shared 32-byte key, use a dedicated AEAD helper instead of ECDH wire format.
    */
-  async encrypt(message: string | Buffer, recipientPublicKey: PublicKey): Promise<string> {
+  async encrypt(message: string | BytesLike, recipientPublicKey: PublicKey): Promise<string> {
     try {
-      const messageBuffer = typeof message === 'string' ? Buffer.from(message, 'utf8') : message
+      const messageBuffer = typeof message === 'string' ? utf8Encode(message) : toBytes(message)
       const ephemeralPrivateKey = secp256k1.utils.randomSecretKey()
       const nonce = new Uint8Array(AES_GCM_NONCE_LENGTH)
       globalThis.crypto.getRandomValues(nonce)
@@ -236,12 +243,12 @@ export class PrivateKey {
         throw createError('CRYPTO_EMPTY', 'Empty encrypted message')
       }
 
-      let combined: Buffer
+      let combined: Uint8Array
       if (this.isHexString(encryptedMessage)) {
-        combined = Buffer.from(encryptedMessage, 'hex')
+        combined = toBytes(encryptedMessage, 'hex')
       } else {
         try {
-          combined = Buffer.from(encryptedMessage, 'base64')
+          combined = decodeBase64ToBytes(encryptedMessage)
         } catch {
           throw createError('CRYPTO_BASE64', 'Invalid base64 format')
         }
@@ -279,8 +286,7 @@ export class PrivateKey {
           ciphertextBytes
         )
 
-        const decryptedString = new TextDecoder().decode(plaintext)
-        return decryptedString
+        return utf8Decode(new Uint8Array(plaintext))
       }
 
       throw createError(
@@ -296,7 +302,7 @@ export class PrivateKey {
   /**
    * Same as {@link PrivateKey.encrypt} — message to one recipient public key (ECDH + AES-GCM).
    */
-  async encryptForRecipient(message: string | Buffer, recipientPublicKey: PublicKey): Promise<string> {
+  async encryptForRecipient(message: string | BytesLike, recipientPublicKey: PublicKey): Promise<string> {
     return this.encrypt(message, recipientPublicKey)
   }
 
@@ -309,23 +315,15 @@ export class PrivateKey {
 }
 
 /**
- * Normalize Seed type to Buffer
- *
- * Converts Seed (Buffer | Uint8Array | string) to Buffer for consistent processing
- *
- * @param seed - Seed as Buffer, Uint8Array, or hex string
- * @returns Normalized Buffer
+ * Normalize seed material to `Uint8Array`.
  *
  * @convention ERROR-FAIL-FAST
  */
-export function normalizeSeed(seed: Buffer | Uint8Array | string): Buffer {
+export function normalizeSeed(seed: SeedInput): Uint8Array {
   if (typeof seed === 'string') {
-    return Buffer.from(seed, 'hex')
-  } else if (Buffer.isBuffer(seed)) {
-    return seed
-  } else {
-    return Buffer.from(seed)
+    return toBytes(seed, 'hex')
   }
+  return toBytes(seed)
 }
 
 /**
@@ -336,10 +334,10 @@ export function normalizeSeed(seed: Buffer | Uint8Array | string): Buffer {
  * @param entityKind - Registered entity signing method name for HKDF domain separation
  */
 export function deriveSigningPrivateKeyFromSeed(
-  seed: Buffer,
+  seed: Uint8Array,
   entityKind: AliasEntityKind,
   hkdfOptions?: SigningKeyHkdfOptions
-): Buffer {
+): Uint8Array {
   if (seed.length < 32) {
     throw createError(
       'CRYPTO_SEED_TOOSHORT',
@@ -354,7 +352,7 @@ export function deriveSigningPrivateKeyFromSeed(
   for (let attempt = 0; attempt < 8; attempt++) {
     const derived = nobleHkdf(sha256, ikm, saltBytes, infoBytes, 32)
     if (secp256k1.utils.isValidSecretKey(derived)) {
-      return Buffer.from(derived)
+      return new Uint8Array(derived)
     }
     infoBytes = new Uint8Array(sha256(new Uint8Array([...infoBytes, attempt])))
   }
@@ -374,7 +372,7 @@ export function deriveSigningPrivateKeyFromSeed(
  * @convention PATTERN-FACTORY, ERROR-FAIL-FAST
  */
 export async function generateKeysFromSeed(
-  seed: Buffer,
+  seed: Uint8Array,
   options: { entityKind: AliasEntityKind; for?: string }
 ): Promise<{ privateKey: PrivateKey; publicKey: PublicKey }> {
   const privateKeyBuffer = deriveSigningPrivateKeyFromSeed(seed, options.entityKind)
@@ -390,15 +388,15 @@ export async function generateKeysFromSeed(
  * @convention ERROR-FAIL-FAST, EVENT-EMISSION
  */
 export class PublicKey {
-  private key: Buffer
+  private key: Uint8Array
 
-  constructor(key: Buffer) {
-    // Validate public key format and curve point
-    this.validatePublicKey(key)
-    this.key = key
+  constructor(key: BytesLike) {
+    const normalized = toBytes(key)
+    this.validatePublicKey(normalized)
+    this.key = normalized
   }
 
-  private validatePublicKey(key: Buffer): void {
+  private validatePublicKey(key: Uint8Array): void {
     // Check basic format requirements
     if (key.length === 0) {
       throw createError('CRYPTO_NOKEY', 'Invalid public key: cannot be empty')
@@ -426,7 +424,7 @@ export class PublicKey {
     // For raw format (64 bytes, just x and y coordinates)
     if (key.length === 64) {
       // Valid raw format - add 0x04 prefix and validate
-      const uncompressed = Buffer.concat([Buffer.from([0x04]), key])
+      const uncompressed = concatBytes(new Uint8Array([0x04]), key)
       this.validatePointOnCurve(uncompressed)
       return
     }
@@ -437,18 +435,18 @@ export class PublicKey {
     )
   }
 
-  private validatePointOnCurve(key: Buffer): void {
+  private validatePointOnCurve(key: Uint8Array): void {
     if (!secp256k1.utils.isValidPublicKey(new Uint8Array(key))) {
       throw createError('CRYPTO_COORDS', 'Invalid public key: not on secp256k1 curve')
     }
   }
 
-  toBuffer(): Buffer {
+  toBuffer(): Uint8Array {
     return this.key
   }
 
   toHex(): string {
-    return this.key.toString('hex')
+    return bytesToHexString(this.key)
   }
 
   /**
@@ -483,7 +481,7 @@ export class PublicKey {
     return `${hex.substring(0, 4)}..${hex.substring(hex.length - 5)}`
   }
 
-  async verifyMessage(signature: Buffer | string, message: Buffer): Promise<boolean> {
+  async verifyMessage(signature: BytesLike | string, message: BytesLike): Promise<boolean> {
     try {
       let signatureUint8: Uint8Array
       if (typeof signature === 'string') {
@@ -495,16 +493,16 @@ export class PublicKey {
         if (!/^[0-9a-fA-F]{128}$/.test(signature)) {
           return false
         }
-        signatureUint8 = new Uint8Array(Buffer.from(signature, 'hex'))
+        signatureUint8 = toBytes(signature, 'hex')
       } else {
         if (signature.length !== 64) {
           return false
         }
-        signatureUint8 = new Uint8Array(signature)
+        signatureUint8 = toBytes(signature)
       }
 
       // ES256K with SHA-256 prehash (`signMessage` / JWT wire format).
-      const messageUint8 = new Uint8Array(message)
+      const messageUint8 = toBytes(message)
       const publicKeyUint8 = new Uint8Array(this.key)
 
       try {
