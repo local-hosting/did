@@ -28,21 +28,10 @@ Product-specific DID method names and HKDF info strings belong in the **app regi
 
 ## Git hooks
 
-No commit history exists until you `git init` this tree. Keep it vendor-neutral:
-
-```bash
-git init
-git config core.hooksPath .githooks
-```
-
-The `commit-msg` hook runs `scripts/check-commit-message-vn.mjs` (blocks `trustbase`, `accord labs`, and other closed-host names in messages). Workspace sources are scanned by `yarn check` (`check-vendor-neutral`).
+Point hooks at `.githooks` after clone (`git config core.hooksPath .githooks`). The `commit-msg` hook runs `scripts/check-commit-message-vn.mjs` and rejects closed-host product names in messages. Workspace sources are scanned by `yarn check` (`check-vendor-neutral`).
 
 ## Layout
 
 - `packages/js` — npm package (`@local-hosting/did`)
 - `packages/swift` — SPM mirror (parity vectors)
 - `vectors/` — shared crypto/DID goldens
-
-## Consumers
-
-Downstream apps pin integration work on branch **`refactor/did`** — see [docs/PORTING.md](docs/PORTING.md).
