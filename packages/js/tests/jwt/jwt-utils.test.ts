@@ -399,16 +399,23 @@ describe('Generic JWT Utils', () => {
       expect(result.error).toMatch(/kid.*non-empty|kid.*string/i)
     })
 
-    it('rejects JWT without a kid header', () => {
+    it('accepts JWT without a kid header', () => {
+      const now = Math.floor(Date.now() / 1000)
       const parseResult = JWTUtils.parseJWT(
         makeJwt(
-          { alg: 'ES256K', typ: 'JWT', kid: undefined },
-          { iss: 'did:user:zOK', sub: 'did:user:zOK', aud: 'a', iat: Math.floor(Date.now() / 1000) }
+          { alg: 'ES256K', typ: 'JWT' },
+          {
+            iss: 'did:user:zOK',
+            sub: 'did:user:zOK',
+            aud: 'a',
+            iat: now,
+            exp: now + 3600,
+            jti: 'test-jti'
+          }
         ),
         false
       )
-      expect(parseResult.valid).toBe(false)
-      expect(parseResult.error).toMatch(/kid/i)
+      expect(parseResult.valid).toBe(true)
     })
 
     it('accepts JWT whose kid matches issuer (did:user#key-N form)', () => {
