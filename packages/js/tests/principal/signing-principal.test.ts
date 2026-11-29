@@ -4,7 +4,10 @@ import {
   configureEntitySigningRegistry,
   createEntitySigningRegistry
 } from '../../src/methods/entity-signing/registry.js'
-import { createSigningPrincipalFromSeed } from '../../src/principal/signing-principal.js'
+import {
+  createSigningPrincipalFromSeed,
+  entitySigningDidFromPublicKey
+} from '../../src/principal/signing-principal.js'
 
 describe('signing principal', () => {
   it('derives distinct DIDs per entity kind from the same seed', async () => {
@@ -18,5 +21,12 @@ describe('signing principal', () => {
     const agent = await createSigningPrincipalFromSeed(seed, 'agent')
     expect(agent.did).toMatch(/^did:agent:z/)
     expect(new Set([user.did, worker.did, agent.did]).size).toBe(3)
+  })
+
+  it('formats the same DID from the principal public key', async () => {
+    configureEntitySigningRegistry(createEntitySigningRegistry({ methods: ['user'] }))
+    const seed = Buffer.alloc(64, 3)
+    const user = await createSigningPrincipalFromSeed(seed, 'user')
+    expect(entitySigningDidFromPublicKey(user.publicKey, 'user')).toBe(user.did)
   })
 })
