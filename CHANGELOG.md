@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- `@local-hosting/did/testing`: `sha256Entropy`, `pregeneratePool`, `vitestWorkerNamespace`, `prewarmSigningPrincipalPool` / `SigningPrincipalPool`.
+
 ## 0.1.1
 
 - Export `entitySigningDidFromPublicKey` from `/principal` (JS) and add Swift `SigningPrincipal` mint helpers.

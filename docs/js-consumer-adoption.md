@@ -97,13 +97,27 @@ const alias = aliasFromDid(did)
 
 Wordlist **data** stays in your app; only the hash/registry machinery ships here.
 
-## 6. Parity testing in your repo
+## 6. Test harness (`@local-hosting/did/testing`)
+
+Vitest / integration harnesses can share stable pool helpers without pulling product identity code:
+
+```ts
+import { pregeneratePool, sha256Entropy, vitestWorkerNamespace } from '@local-hosting/did/testing'
+import { prewarmSigningPrincipalPool } from '@local-hosting/did/testing'
+```
+
+- `sha256Entropy(label)` — deterministic 256-bit digests for labeled test slots (not production).
+- `pregeneratePool(n, factory)` — parallel prewarm.
+- `vitestWorkerNamespace()` — `main` vs `worker-<id>` for per-worker pools.
+- `prewarmSigningPrincipalPool` / `SigningPrincipalPool` — stack pool over registered entity kinds.
+
+## 7. Parity testing in your repo
 
 - **Conformance:** depend on a released `@local-hosting/did` and run its test suite in CI, or import neutral vectors from this repo’s `vectors/` only for cross-checks.
 - **Profile regression:** generate a **second** `identity-crypto-parity-v1` JSON with your production `wireDomains`; exercise your thin facades. Do not copy bytes from this repo’s neutral file.
 
 Regenerate neutral vectors here: `yarn generate:vectors` (see [vectors/README.md](../vectors/README.md)).
 
-## 7. What not to fork
+## 8. What not to fork
 
 Implement new crypto, new method drivers, or new JWT behavior **in this package** and release a semver bump. Consumer repos should hold configuration, UX (mnemonic flows, keychain), and product events only.
