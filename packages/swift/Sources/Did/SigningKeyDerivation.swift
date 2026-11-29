@@ -1,6 +1,5 @@
 import CryptoKit
 import Foundation
-import P256K
 
 public let entitySigningKeyHkdfSaltV1 = "identity.bip39-to-secp256k1-signing.hkdf-salt.v1"
 
@@ -33,7 +32,7 @@ func resolveSigningKeyHkdfInfo(
 
 private func isValidSecretKey(_ key: Data) -> Bool {
   guard key.count == 32, key.contains(where: { $0 != 0 }) else { return false }
-  return (try? P256K.Signing.PrivateKey(dataRepresentation: key, format: .uncompressed)) != nil
+  return Secp256k1BridgeFactory.shared().getPublicKey(privateKey: key, compressed: false) != nil
 }
 
 public func deriveSigningPrivateKeyFromSeed(

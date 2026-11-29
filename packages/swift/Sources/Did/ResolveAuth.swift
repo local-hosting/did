@@ -7,6 +7,9 @@ public func extractPublicKeyForAuth(_ did: String) throws -> PublicKey {
     }
     return try PublicKey(buf)
   }
+  if did.hasPrefix("did:jwk:") {
+    return try jwkToPublicKey(parseDidJwk(did))
+  }
   if let parsed = parseEntitySigningDid(did) {
     return try publicKeyFromMultibaseBody(parsed.multibaseKey)
   }
