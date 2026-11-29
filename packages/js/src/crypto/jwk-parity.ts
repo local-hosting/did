@@ -1,4 +1,4 @@
-import { Buffer } from 'node:buffer'
+import { Buffer } from '../platform/buffer.js'
 import { secp256k1 } from '@noble/curves/secp256k1.js'
 import { base64url } from '@scure/base'
 import { createError } from '../error.js'

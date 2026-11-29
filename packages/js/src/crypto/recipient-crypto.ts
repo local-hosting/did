@@ -1,4 +1,4 @@
-import { Buffer } from 'node:buffer'
+import { Buffer } from '../platform/buffer.js'
 import { createError } from '../error.js'
 import { PrivateKey, PublicKey } from './keys.js'
 import { generateSecureRandom } from './random.js'
