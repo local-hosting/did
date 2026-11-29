@@ -7,6 +7,8 @@ triggerPaths:
   - "package.json"
   - "yarn.lock"
   - ".yarnrc.yml"
+  - "socket.yml"
+  - "docs/**"
   - "packages/js/package.json"
 
 githubApp:
