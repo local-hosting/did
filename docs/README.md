@@ -61,6 +61,13 @@ Tests: `Tests/DidTests/` (SPM convention, parallel to `packages/js/tests/`).
 
 **App wire profile regression** (custom `wireDomains`, facades, events) belongs in the **consumer** repo, not here. Use the same `identity-crypto-parity-v1` schema with your own `wireDomains` and regenerate locally — do not byte-copy this repo’s `vectors/` file.
 
+## Maintainer
+
+| Topic | Document |
+| --- | --- |
+| Socket / supply chain | [socket-ci.md](socket-ci.md) |
+| npm + GitHub Packages publish | [npm-publish.md](npm-publish.md) |
+
 ## Agent / contributor boundary
 
 See [../AGENTS.md](../AGENTS.md).
