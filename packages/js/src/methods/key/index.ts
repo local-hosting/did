@@ -1,0 +1,1 @@
+export { keyMethod, extractPublicKeyFromDidKeySync, entityDidToDidKey, publicKeyFromMultibaseBody } from './key-method.js'

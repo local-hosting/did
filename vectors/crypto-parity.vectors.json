@@ -1,0 +1,307 @@
+{
+  "schema": "identity-crypto-parity-v1",
+  "comment": "Golden vectors for secp256k1 sign/verify, entity-signing DID parsing, and ECDH+AES-GCM encrypt/decrypt. Sign: RFC 6979. Encrypt: fixed ephemeral+nonce in each encrypt row. Wire domain strings live in wireDomains (fixture-only legacy literals).",
+  "curve": "secp256k1",
+  "hash": "sha256",
+  "options": {
+    "prehash": true,
+    "lowS": true,
+    "extraEntropy": false
+  },
+  "wireDomains": {
+    "signingKeyHkdfSalt": "accord.identity.bip39-to-secp256k1-signing.hkdf-salt.v1",
+    "ecdhAesGcmHkdfSalt": "closed-host-ecdh-aesgcm-v1",
+    "entityMethods": ["user", "agent", "locker", "host", "worker", "org", "view"],
+    "methodAliases": { "server": "host", "bot": "agent" },
+    "bareBase58StorageMethods": ["locker"],
+    "entitySigningHkdfInfoV1": {
+      "user": "accord.identity.signing.v1.user",
+      "locker": "accord.identity.signing.v1.locker",
+      "host": "accord.identity.signing.v1.server",
+      "agent": "accord.identity.signing.v1.agent",
+      "worker": "accord.identity.signing.v1.worker",
+      "org": "accord.identity.signing.v1.org",
+      "view": "accord.identity.signing.v1.view"
+    }
+  },
+  "identities": [
+    {
+      "id": "alpha",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+      "privateKeyHex": "defcc1745d49c549de1558375998433c6cd32f68e0e67ac288766000a906ae82",
+      "publicKeyHex": "048c33da9bdb72b898a6e3433f9289323342f761e3a2951135a047790eb9f8ace96533dc35aeef3491b8f48ac2104db4b06303d97b7af13e72e17645b68c3a6ac2",
+      "publicKeyCompressedHex": "048c33da9bdb72b898a6e3433f9289323342f761e3a2951135a047790eb9f8ace96533dc35aeef3491b8f48ac2104db4b06303d97b7af13e72e17645b68c3a6ac2",
+      "did": "did:user:z7r8orHHzc3jngNtAggDyoiAw4KN64mVCTq6seJ6VXCoJqQcuSwgA9dqXT6bU4NcBAYQUWBqUZUx8m7TzXDFVvPRkcXVB"
+    },
+    {
+      "id": "beta",
+      "mnemonic": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote",
+      "privateKeyHex": "b6c0f11a2d7d539e17bd13e72b1ef76a30f14bc3468c855759b4fd8cebf2944e",
+      "publicKeyHex": "0424928eb4887ae5edf25392f3da6254ad64a1e5d2fbfc0a6c1ec0527b27d037a4f00a487f40aaec4fd6f4cf497acf75fa5d619f8f12950f3291c1b283887204bc",
+      "publicKeyCompressedHex": "0424928eb4887ae5edf25392f3da6254ad64a1e5d2fbfc0a6c1ec0527b27d037a4f00a487f40aaec4fd6f4cf497acf75fa5d619f8f12950f3291c1b283887204bc",
+      "did": "did:user:z7r8opD88ewdCbTDLkGWJbn7Y4GNqFSKNRPx9BYF3oZSw7ArbEBWgP2FxWjMUjcYHQuU8mjSCWGpkFXsDaWaZ4WFBaDtw"
+    },
+    {
+      "id": "gamma",
+      "mnemonic": "letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor advance woman",
+      "privateKeyHex": "c3c0ff0eef1d802087a60462bfdceb62c24e6d561403ed0ba205e29c16231284",
+      "publicKeyHex": "0489c83e715b0dc2508f6859cfcd7fe70c13804d2f2c9b974e78b1af57e669d54eda2e8fde83e46ad7ae0d2f384d84d2b0e749e03167b13b77506108ac8cee478f",
+      "publicKeyCompressedHex": "0489c83e715b0dc2508f6859cfcd7fe70c13804d2f2c9b974e78b1af57e669d54eda2e8fde83e46ad7ae0d2f384d84d2b0e749e03167b13b77506108ac8cee478f",
+      "did": "did:user:z7r8orEVD2DqAAtUQQzM8qQnvvKgbQ3PgfK5P4dD7Etx4N6RooDU84zRR6fj5pQD7sEeMHctjYzmabbhvVChASPyhpuLS"
+    },
+    {
+      "id": "delta",
+      "mnemonic": "audit journey sense bulk valley maple destroy tiger audit journey sense bulk valley maple destroy tiger audit journey sense bulk valley maple destroy vibrant",
+      "privateKeyHex": "da04c397d306544e61ce7f23829bc86e368f97705c7e2727f9b6d6e1ed526ed6",
+      "publicKeyHex": "0421fdb7e84a3294f935bb9d84ba749ae32df9ee13e2d4938e9a8ac9166e263289c5a45dd8295700cbebce81825300accfa72d55f3040628e752662c93fcebbe33",
+      "publicKeyCompressedHex": "0421fdb7e84a3294f935bb9d84ba749ae32df9ee13e2d4938e9a8ac9166e263289c5a45dd8295700cbebce81825300accfa72d55f3040628e752662c93fcebbe33",
+      "did": "did:user:z7r8opA8WpsF41ranF7BXf4TRQVDqjn1b8EWQrqUMcQmeozvKEtVLtErQFobAADrzis2jVibHTdMAQCzJco7Fj9cApuTx"
+    }
+  ],
+  "sign": [
+    {
+      "id": "sign-empty",
+      "identityId": "alpha",
+      "messageId": "empty",
+      "messageUtf8Hex": "",
+      "signatureHex": "3fb268d7d3f0baa5b2e69dec3b3b486b2c8b8401ace3460313f87ca37afd7c560a453aea810e8180ebde5529d83d1ac28a9d9e8041987daf025e3d68273a9f27"
+    },
+    {
+      "id": "sign-ascii-short",
+      "identityId": "alpha",
+      "messageId": "ascii-short",
+      "messageUtf8Hex": "6869",
+      "signatureHex": "180034812d75180d53b40710f0c62e2192bd2a0728192f79fedb934180477f293184a2c1120739ad8cd3d524bfd0336b4ef53e0e8c6ea9f4935b7d6c9a4514fe"
+    },
+    {
+      "id": "sign-exactly-32-bytes",
+      "identityId": "alpha",
+      "messageId": "exactly-32-bytes",
+      "messageUtf8Hex": "7878787878787878787878787878787878787878787878787878787878787878",
+      "signatureHex": "c57083f009b66fb74565a4741bedde4d02cfd40dfa760ea700fb4d09b912c97f4625e8a33068256ced08b67113ee087eb69e999a37d1a7582cd1d38dda19d614"
+    },
+    {
+      "id": "sign-thirty-three-bytes",
+      "identityId": "alpha",
+      "messageId": "thirty-three-bytes",
+      "messageUtf8Hex": "787878787878787878787878787878787878787878787878787878787878787878",
+      "signatureHex": "619e58b8fc188c36311af2000a80f0bbe69c7c49e3c7de738ca2cf5b505cf4834102e3c5475c2b1ed68e0a5ad4fef5076e8d9da944fde2ce54e1b3a654adf0ba"
+    },
+    {
+      "id": "sign-one-twenty-eight-bytes",
+      "identityId": "alpha",
+      "messageId": "one-twenty-eight-bytes",
+      "messageUtf8Hex": "7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+      "signatureHex": "41a6106d1f3c2eb8d9f0c6987a46cb3f9908938d55dcd55efc1932275944e7727cce2857460fafb8eb8b4abc359692645fa308e59c0626b617fae8320cf360f1"
+    },
+    {
+      "id": "sign-one-kilobyte",
+      "identityId": "alpha",
+      "messageId": "one-kilobyte",
+      "messageUtf8Hex": "78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+      "signatureHex": "b6c1104c361d6d51a2ac7df76bfc69fec932f23677d5dd8b7bfd3106f3e87c377fd12737cc8360402057ca8d5f6c4f956a8f47850f3a31127a463d2ddfdf7055"
+    },
+    {
+      "id": "sign-utf8-multibyte",
+      "identityId": "alpha",
+      "messageId": "utf8-multibyte",
+      "messageUtf8Hex": "636166c3a920e29895206e61c3af7665",
+      "signatureHex": "82d013266f987e2879d3674c1967775af81ce9a422ad51b2c031ddb791936a7c3ff9936d74953da4a2610319325795e3fe9c17ca9f7f26a7e0ee8cac9bbc9f7d"
+    },
+    {
+      "id": "sign-ledger-signing-like",
+      "identityId": "alpha",
+      "messageId": "ledger-signing-like",
+      "messageUtf8Hex": "4c45444745525f5631006469643a757365723a6c6f636b657200310047656e6573697300",
+      "signatureHex": "7f6446d7c9f104918bc09feb082b1b21ad7e19dfc40035b455a70c30f2f2aa9718a875daa26eab843578d6a2f57a9735f6c0a0d9722595fbc49c7eb98c2444ff"
+    }
+  ],
+  "verifyHappy": [
+    {
+      "id": "sign-empty",
+      "identityId": "alpha",
+      "messageId": "empty",
+      "messageUtf8Hex": "",
+      "signatureHex": "3fb268d7d3f0baa5b2e69dec3b3b486b2c8b8401ace3460313f87ca37afd7c560a453aea810e8180ebde5529d83d1ac28a9d9e8041987daf025e3d68273a9f27"
+    },
+    {
+      "id": "sign-ascii-short",
+      "identityId": "alpha",
+      "messageId": "ascii-short",
+      "messageUtf8Hex": "6869",
+      "signatureHex": "180034812d75180d53b40710f0c62e2192bd2a0728192f79fedb934180477f293184a2c1120739ad8cd3d524bfd0336b4ef53e0e8c6ea9f4935b7d6c9a4514fe"
+    },
+    {
+      "id": "sign-exactly-32-bytes",
+      "identityId": "alpha",
+      "messageId": "exactly-32-bytes",
+      "messageUtf8Hex": "7878787878787878787878787878787878787878787878787878787878787878",
+      "signatureHex": "c57083f009b66fb74565a4741bedde4d02cfd40dfa760ea700fb4d09b912c97f4625e8a33068256ced08b67113ee087eb69e999a37d1a7582cd1d38dda19d614"
+    },
+    {
+      "id": "sign-thirty-three-bytes",
+      "identityId": "alpha",
+      "messageId": "thirty-three-bytes",
+      "messageUtf8Hex": "787878787878787878787878787878787878787878787878787878787878787878",
+      "signatureHex": "619e58b8fc188c36311af2000a80f0bbe69c7c49e3c7de738ca2cf5b505cf4834102e3c5475c2b1ed68e0a5ad4fef5076e8d9da944fde2ce54e1b3a654adf0ba"
+    },
+    {
+      "id": "sign-one-twenty-eight-bytes",
+      "identityId": "alpha",
+      "messageId": "one-twenty-eight-bytes",
+      "messageUtf8Hex": "7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+      "signatureHex": "41a6106d1f3c2eb8d9f0c6987a46cb3f9908938d55dcd55efc1932275944e7727cce2857460fafb8eb8b4abc359692645fa308e59c0626b617fae8320cf360f1"
+    },
+    {
+      "id": "sign-one-kilobyte",
+      "identityId": "alpha",
+      "messageId": "one-kilobyte",
+      "messageUtf8Hex": "78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+      "signatureHex": "b6c1104c361d6d51a2ac7df76bfc69fec932f23677d5dd8b7bfd3106f3e87c377fd12737cc8360402057ca8d5f6c4f956a8f47850f3a31127a463d2ddfdf7055"
+    },
+    {
+      "id": "sign-utf8-multibyte",
+      "identityId": "alpha",
+      "messageId": "utf8-multibyte",
+      "messageUtf8Hex": "636166c3a920e29895206e61c3af7665",
+      "signatureHex": "82d013266f987e2879d3674c1967775af81ce9a422ad51b2c031ddb791936a7c3ff9936d74953da4a2610319325795e3fe9c17ca9f7f26a7e0ee8cac9bbc9f7d"
+    },
+    {
+      "id": "sign-ledger-signing-like",
+      "identityId": "alpha",
+      "messageId": "ledger-signing-like",
+      "messageUtf8Hex": "4c45444745525f5631006469643a757365723a6c6f636b657200310047656e6573697300",
+      "signatureHex": "7f6446d7c9f104918bc09feb082b1b21ad7e19dfc40035b455a70c30f2f2aa9718a875daa26eab843578d6a2f57a9735f6c0a0d9722595fbc49c7eb98c2444ff"
+    }
+  ],
+  "verifyReject": [
+    {
+      "id": "reject-short-sig",
+      "reason": "signature < 64 bytes (63 bytes hex=126)",
+      "identityId": "alpha",
+      "messageUtf8Hex": "6869",
+      "signatureHex": "180034812d75180d53b40710f0c62e2192bd2a0728192f79fedb934180477f293184a2c1120739ad8cd3d524bfd0336b4ef53e0e8c6ea9f4935b7d6c9a4514"
+    },
+    {
+      "id": "reject-long-sig",
+      "reason": "signature > 64 bytes (65 bytes, extra 00 appended — e.g. recoverable-sig shape)",
+      "identityId": "alpha",
+      "messageUtf8Hex": "6869",
+      "signatureHex": "180034812d75180d53b40710f0c62e2192bd2a0728192f79fedb934180477f293184a2c1120739ad8cd3d524bfd0336b4ef53e0e8c6ea9f4935b7d6c9a4514fe00"
+    },
+    {
+      "id": "reject-32-byte-sig",
+      "reason": "signature is 32 bytes (half-length)",
+      "identityId": "alpha",
+      "messageUtf8Hex": "6869",
+      "signatureHex": "180034812d75180d53b40710f0c62e2192bd2a0728192f79fedb934180477f29"
+    },
+    {
+      "id": "reject-tampered-sig",
+      "reason": "last byte of signature flipped",
+      "identityId": "alpha",
+      "messageUtf8Hex": "6869",
+      "signatureHex": "180034812d75180d53b40710f0c62e2192bd2a0728192f79fedb934180477f293184a2c1120739ad8cd3d524bfd0336b4ef53e0e8c6ea9f4935b7d6c9a451401"
+    },
+    {
+      "id": "reject-tampered-message",
+      "reason": "signature was for \"hi\", verifying against \"hj\"",
+      "identityId": "alpha",
+      "messageUtf8Hex": "686a",
+      "signatureHex": "180034812d75180d53b40710f0c62e2192bd2a0728192f79fedb934180477f293184a2c1120739ad8cd3d524bfd0336b4ef53e0e8c6ea9f4935b7d6c9a4514fe"
+    }
+  ],
+  "didParse": [
+    {
+      "id": "ok-alpha",
+      "did": "did:user:z7r8orHHzc3jngNtAggDyoiAw4KN64mVCTq6seJ6VXCoJqQcuSwgA9dqXT6bU4NcBAYQUWBqUZUx8m7TzXDFVvPRkcXVB",
+      "expect": "ok",
+      "expectedPublicKeyHex": "048c33da9bdb72b898a6e3433f9289323342f761e3a2951135a047790eb9f8ace96533dc35aeef3491b8f48ac2104db4b06303d97b7af13e72e17645b68c3a6ac2"
+    },
+    {
+      "id": "ok-beta",
+      "did": "did:user:z7r8opD88ewdCbTDLkGWJbn7Y4GNqFSKNRPx9BYF3oZSw7ArbEBWgP2FxWjMUjcYHQuU8mjSCWGpkFXsDaWaZ4WFBaDtw",
+      "expect": "ok",
+      "expectedPublicKeyHex": "0424928eb4887ae5edf25392f3da6254ad64a1e5d2fbfc0a6c1ec0527b27d037a4f00a487f40aaec4fd6f4cf497acf75fa5d619f8f12950f3291c1b283887204bc"
+    },
+    {
+      "id": "ok-gamma",
+      "did": "did:user:z7r8orEVD2DqAAtUQQzM8qQnvvKgbQ3PgfK5P4dD7Etx4N6RooDU84zRR6fj5pQD7sEeMHctjYzmabbhvVChASPyhpuLS",
+      "expect": "ok",
+      "expectedPublicKeyHex": "0489c83e715b0dc2508f6859cfcd7fe70c13804d2f2c9b974e78b1af57e669d54eda2e8fde83e46ad7ae0d2f384d84d2b0e749e03167b13b77506108ac8cee478f"
+    },
+    {
+      "id": "ok-delta",
+      "did": "did:user:z7r8opA8WpsF41ranF7BXf4TRQVDqjn1b8EWQrqUMcQmeozvKEtVLtErQFobAADrzis2jVibHTdMAQCzJco7Fj9cApuTx",
+      "expect": "ok",
+      "expectedPublicKeyHex": "0421fdb7e84a3294f935bb9d84ba749ae32df9ee13e2d4938e9a8ac9166e263289c5a45dd8295700cbebce81825300accfa72d55f3040628e752662c93fcebbe33"
+    },
+    {
+      "id": "reject-ed25519",
+      "did": "did:user:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+      "expect": "reject"
+    },
+    {
+      "id": "reject-empty",
+      "did": "did:user:",
+      "expect": "reject"
+    },
+    {
+      "id": "reject-bad-multibase",
+      "did": "did:user:z!not-a-real-key",
+      "expect": "reject"
+    }
+  ],
+  "encrypt": [
+    {
+      "id": "encrypt-alpha-to-beta-empty",
+      "senderIdentityId": "alpha",
+      "recipientIdentityId": "beta",
+      "messageId": "empty",
+      "plaintextUtf8Hex": "",
+      "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonceHex": "000102030405060708090a0b",
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC8NG3dGAou49eEEzyf/t3IM="
+    },
+    {
+      "id": "encrypt-alpha-to-beta-ascii-short",
+      "senderIdentityId": "alpha",
+      "recipientIdentityId": "beta",
+      "messageId": "ascii-short",
+      "plaintextUtf8Hex": "6869",
+      "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonceHex": "000102030405060708090a0b",
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC2Sk2hRRYOWoSrPWfGnRyZN1xA=="
+    },
+    {
+      "id": "encrypt-alpha-to-beta-utf8-multibyte",
+      "senderIdentityId": "alpha",
+      "recipientIdentityId": "beta",
+      "messageId": "utf8-multibyte",
+      "plaintextUtf8Hex": "636166c3a920e29895206e61c3af7665",
+      "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonceHex": "000102030405060708090a0b",
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC2+sEbNOMRq51BDdAWwCXfVEvqFk0QnV6S7m7yzETp4K"
+    },
+    {
+      "id": "encrypt-alpha-to-beta-ledger-signing-like",
+      "senderIdentityId": "alpha",
+      "recipientIdentityId": "beta",
+      "messageId": "ledger-signing-like",
+      "plaintextUtf8Hex": "4c45444745525f5631006469643a757365723a6c6f636b657200310047656e6573697300",
+      "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonceHex": "000102030405060708090a0b",
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC0CIMzeiQ6d3cDDXCcuXXuP9FZwL2rsiyZhbR8Lv3nhCoiOWH5+wSwVBVo49QrVnq+IDl0I="
+    },
+    {
+      "id": "encrypt-beta-to-alpha-ascii-short",
+      "senderIdentityId": "beta",
+      "recipientIdentityId": "alpha",
+      "messageId": "ascii-short",
+      "plaintextUtf8Hex": "6869",
+      "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonceHex": "000102030405060708090a0b",
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC7k6QYPEyKexz0WNCD3lWW2Y9A=="
+    }
+  ]
+}

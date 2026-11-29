@@ -1,0 +1,23 @@
+export {
+  PrivateKey,
+  PublicKey,
+  buildEcdhAesGcmWireBase64,
+  deriveEcdhAesGcmKeyFromSharedSecret,
+  deriveSigningPrivateKeyFromSeed,
+  ENCRYPTION_SCHEME_ECDH_AESGCM,
+  generateKeysFromSeed,
+  normalizeSeed
+} from './keys.js'
+export { compressedPublicKeyFromJwk } from './jwk-parity.js'
+export { addMulticodecPrefix, removeMulticodecPrefix } from './multicodec.js'
+export { generateSecureRandom, generateSecureRandomHex } from './random.js'
+export {
+  coercePrivateKeyInput,
+  decryptFromSender,
+  encryptForRecipient
+} from './recipient-crypto.js'
+export {
+  configureEcdhWireDomains,
+  DEFAULT_ECDH_AESGCM_HKDF_INFO,
+  DEFAULT_ECDH_AESGCM_HKDF_SALT
+} from './ecdh-wire-domains.js'
