@@ -147,7 +147,7 @@ function validateJwtPayloadAndIssuer(
 
 function validateJwtKidHeader(header: Record<string, unknown>, issuer: string): JWTVerificationResult | null {
   if (header.kid === undefined) {
-    return parseJwtInvalid('JWT header must include kid')
+    return null
   }
   if (typeof header.kid !== 'string' || header.kid.length === 0) {
     return parseJwtInvalid('Invalid JWT header: kid must be a non-empty string')
