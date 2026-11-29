@@ -29,6 +29,7 @@ jobs:
       - run: yarn install --immutable
       - run: yarn check
       - name: Publish to GitHub Packages
+        # Idempotent: same registry skip + duplicate-publish handling as npmjs script.
         run: bash scripts/publish-packages.sh
         env:
           NODE_AUTH_TOKEN: ${{ secrets.TF_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}

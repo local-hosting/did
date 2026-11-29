@@ -35,10 +35,14 @@ Published artifact: workspace **`packages/js`** (`@local-hosting/did`).
 
 ## CI release (npmjs)
 
-1. Bump version in `packages/js/package.json` on `main`.
-2. **Actions** → **Publish npmjs.com** → **Run workflow**, or push tag `v*`.
+1. Bump version in `packages/js/package.json` on `main` (commit that includes current `scripts/publish-npmjs.sh` / `publish-registry.sh`).
+2. Pick **one** publish trigger for that version — do **not** run **workflow_dispatch** and then push `v*` (or the reverse) for the same semver:
+   - **Recommended:** merge to `main`, tag `vX.Y.Z` on that commit, push the tag (runs **Publish npmjs.com**).
+   - **Alternative:** **Actions** → **Publish npmjs.com** → **Run workflow** on the release commit (no tag required).
 
 Publish runs root **`yarn check`** (vendor-neutral, audit, build, export validation, tests, pack layout) before `npm publish --provenance`.
+
+**Idempotent:** `scripts/publish-npmjs.sh` checks the registry (HTTP + `npm view`) and exits **0** when the version is already published. A duplicate `npm publish` (e.g. old tag without the skip script, or two triggers) is also treated as success so CI stays green once npm has the version.
 
 Verify:
 
