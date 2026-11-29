@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createResolver } from '../../src/resolve/create-resolver.ts'
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 import { PrivateKey } from '../../src/crypto/keys.ts'
 import { formatEntityDidFromPublicKey } from '../../src/methods/entity-signing/entity-method.ts'
 import { secp256k1 } from '@noble/curves/secp256k1.js'

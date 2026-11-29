@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 import { PrivateKey, type PublicKey } from '../../src/crypto/keys.js'
 import { decryptFromSender, encryptForRecipient } from '../../src/crypto/recipient-crypto.js'
 

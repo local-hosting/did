@@ -1,4 +1,4 @@
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 import { parseExpiresInStrict } from './time.js'
 import { createError } from '../error.js'
 import { base64url } from '@scure/base'

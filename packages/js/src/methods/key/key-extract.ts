@@ -1,4 +1,4 @@
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 import { base58, base64url } from '@scure/base'
 import { createError } from '../../error.js'
 import { PublicKey } from '../../crypto/keys.js'

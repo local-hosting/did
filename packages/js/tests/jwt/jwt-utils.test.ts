@@ -5,7 +5,7 @@ import {
   type JWTSigner,
   type JWTVerifier
 } from '../../src/jwt/jwt-utils.js'
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 
 class MockSigner implements JWTSigner {
   constructor(
