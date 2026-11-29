@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- CI: `check:dist-browser` and Vitest Rollup smoke so published `dist/` cannot ship `node:buffer` imports (browser consumers).
+
 ## 0.1.5
 
 - Restore `buffer` dependency; route runtime `Buffer` through `src/platform/buffer.ts` so published ESM bundles in Vite/browser graphs.
