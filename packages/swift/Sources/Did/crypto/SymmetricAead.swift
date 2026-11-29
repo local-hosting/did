@@ -107,12 +107,12 @@ public func encryptWithSharedKey(
   try encryptWithSharedKey(key: key, plaintext: Data(plaintext.utf8), aad: aad)
 }
 
-/// Decrypt a payload produced by `encryptWithSharedKey`.
-public func decryptWithSharedKey(
+/// Decrypt a payload produced by `encryptWithSharedKey` to raw bytes.
+public func decryptWithSharedKeyToBytes(
   key: Data,
   ciphertext: SharedKeyCiphertext,
   aad: Data? = nil
-) throws -> String {
+) throws -> Data {
   let keyBytes = try sharedKeyBytes(key)
   let aadBuf = aadBytes(aad)
   let iv = try decodeRequiredBase64(field: "iv", value: ciphertext.iv, label: "SharedKeyCiphertext")
@@ -135,12 +135,20 @@ public func decryptWithSharedKey(
   } catch {
     throw SharedKeyCryptoError.decryptionFailed
   }
-  let plaintext: Data
   do {
-    plaintext = try AES.GCM.open(sealedBox, using: SymmetricKey(data: keyBytes), authenticating: aadBuf)
+    return try AES.GCM.open(sealedBox, using: SymmetricKey(data: keyBytes), authenticating: aadBuf)
   } catch {
     throw SharedKeyCryptoError.decryptionFailed
   }
+}
+
+/// Decrypt a payload produced by `encryptWithSharedKey`.
+public func decryptWithSharedKey(
+  key: Data,
+  ciphertext: SharedKeyCiphertext,
+  aad: Data? = nil
+) throws -> String {
+  let plaintext = try decryptWithSharedKeyToBytes(key: key, ciphertext: ciphertext, aad: aad)
   guard let string = String(data: plaintext, encoding: .utf8) else {
     throw SharedKeyCryptoError.decryptionFailed
   }

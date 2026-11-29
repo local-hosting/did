@@ -37,6 +37,13 @@ final class SymmetricAeadTests: XCTestCase {
     XCTAssertThrowsError(try decryptWithSharedKey(key: other, ciphertext: enc, aad: aad))
   }
 
+  func testRoundTripBinaryPlaintextViaDecryptToBytes() throws {
+    let binary = Data([0, 255, 1, 2, 3])
+    let enc = try encryptWithSharedKey(key: key, plaintext: binary)
+    let out = try decryptWithSharedKeyToBytes(key: key, ciphertext: enc)
+    XCTAssertEqual(out, binary)
+  }
+
   func testEncryptRejectsShortKey() {
     let short = Data(repeating: 1, count: 16)
     XCTAssertThrowsError(try encryptWithSharedKey(key: short, plaintext: "x")) { error in
