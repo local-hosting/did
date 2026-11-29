@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Export `entitySigningDidFromPublicKey` from `/principal` (JS) and add Swift `SigningPrincipal` mint helpers.
+- Registry-checked principal mint shared by seed and public-key DID formatting.
+
 ## 0.1.0
 
 - Initial `@local-hosting/did`: crypto, parse, resolve, did:key / did:jwk / entity-signing (registry-driven), JWT ES256K, principal helpers.
