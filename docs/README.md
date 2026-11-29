@@ -32,7 +32,21 @@ Vendor-neutral decentralized identity for **secp256k1**: DID methods, resolution
 | `/principal` | Signing principal helpers |
 | `/display` | Alias/color registry (app supplies wordlists) |
 
-Swift `Did` product today: **crypto + entity-signing** parity with JS (`packages/swift`). JWT and display are **JS-first** until ported; see conformance below.
+## Swift source layout (`packages/swift`)
+
+SPM uses **`Sources/Did/`** (the Swift equivalent of JS `src/`). Subfolders mirror JS export domains — one **`Did`** module, no sub-targets:
+
+| Folder under `Sources/Did/` | JS export |
+| --- | --- |
+| `display/` | `@local-hosting/did/display` |
+| `crypto/` | `/crypto` |
+| `jwt/` | `/jwt` |
+| `resolve/` | `/resolve` |
+| `methods/entity-signing/` | `/methods/entity-signing` |
+| `methods/key/` | `/methods/key` |
+| `methods/jwk/` | `/methods/jwk` |
+
+Tests: `Tests/DidTests/` (SPM convention, parallel to `packages/js/tests/`).
 
 ## Conformance
 
@@ -43,6 +57,7 @@ Swift `Did` product today: **crypto + entity-signing** parity with JS (`packages
 | Neutral wire goldens | `packages/js/tests/parity/crypto-parity-vectors.test.ts` | Sign, verify, DID parse, ECDH wire on `vectors/crypto-parity.vectors.json` |
 | JWT / JWK / security | `packages/js/tests/{jwt,crypto,methods,security,compliance,display}/` | Method drivers and ES256K behavior |
 | Swift byte parity | `packages/swift` → `CryptoParityFixtureTests` | Same neutral vectors as JS |
+| Swift JWT / display | `packages/swift` → `JWTUtilsTests`, `DisplayTests` | ES256K round-trip; alias seed parity with JS |
 
 **App wire profile regression** (custom `wireDomains`, facades, events) belongs in the **consumer** repo, not here. Use the same `identity-crypto-parity-v1` schema with your own `wireDomains` and regenerate locally — do not byte-copy this repo’s `vectors/` file.
 

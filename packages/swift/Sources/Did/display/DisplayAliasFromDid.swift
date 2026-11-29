@@ -47,7 +47,7 @@ private func resolveKind(_ didString: String, options: AliasFromDidOptions, regi
 }
 
 private func aliasSeedForDid(_ didString: String, kind: String, seedIncludesKind: Bool) -> String {
-  let base58 = normalizeSigningDidToBase58(didString)
+  let base58 = base58FromSigningDid(didString)
   if !base58.isEmpty, base58 != didString, didString.contains(":z") {
     return seedIncludesKind ? "\(kind):\(base58)" : base58
   }
