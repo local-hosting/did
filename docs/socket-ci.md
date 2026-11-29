@@ -4,7 +4,22 @@ This repo uses the **Socket GitHub App** on **localhosting**. PRs show **Socket 
 
 ## Block merges on alerts
 
-Require **Socket Security: Pull Request Alerts** (and **ci**) on `main` branch protection. Set Critical/High policies to **Error** in the [Socket dashboard](https://socket.dev/dashboard) when ready to enforce.
+### Required checks on `main` (enforced)
+
+Branch protection on this repo requires **strict** up-to-date:
+
+| Check | Source |
+| --- | --- |
+| `check` | [`ci.yml`](../.github/workflows/ci.yml) |
+| **Socket Security: Pull Request Alerts** | Socket GitHub App (`app_id` 156372) |
+
+Socket runs on **every PR**; **Project Report** on `main` after merge is informational.
+
+### Org policy
+
+In [Socket → Policies](https://socket.dev/dashboard), set **Critical** / **High** to **Error** when failing alerts should block merges (use **Warn** while rolling out).
+
+Canonical maintainer notes: [geokit `socket-ci.md`](https://github.com/local-hosting/geokit/blob/main/docs/socket-ci.md) (`gh api` snippet for other repos).
 
 Do not add the Python `socketcli` GitHub Action here if the app is installed — see [Socket scan from CI/CD](https://docs.socket.dev/docs/sca-ci).
 
