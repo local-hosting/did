@@ -37,7 +37,11 @@ const appRegistry = createEntitySigningRegistry({
 
 configureEntitySigningRegistry(appRegistry)
 
-const resolver = createResolver([
+// Option A — default resolver tracks the active registry (aliases included):
+const resolver = createResolver()
+
+// Option B — freeze an explicit driver (no global registry dependency at resolve time):
+const frozen = createResolver([
   keyMethod,
   jwkMethod,
   createEntitySigningMethod(appRegistry)

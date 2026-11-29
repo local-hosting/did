@@ -1,5 +1,3 @@
-import { sha256 } from '@noble/hashes/sha2.js'
-
 export {
   didBase58DisplaySuffix,
   formatSigningDidDisplay,
@@ -9,13 +7,31 @@ export {
   type SigningDidDisplayMode
 } from './signing-did-format.js'
 
-export function truncateDid(did: string, max = 24): string {
-  if (did.length <= max) return did
-  return `${did.slice(0, Math.floor(max / 2))}…${did.slice(-Math.ceil(max / 2))}`
-}
-
-export function colorFromDidSeed(base58Seed: string): string {
-  const hash = sha256(new TextEncoder().encode(base58Seed))
-  const colorHex = Array.from(hash.slice(0, 3), b => b.toString(16).padStart(2, '0')).join('')
-  return `#${colorHex}`
-}
+export { truncateDid } from './truncate-did.js'
+export { colorFromDidSeed } from './color.js'
+export { compressBytes } from './compress.js'
+export {
+  generateAliasFromTriplet,
+  aliasToName,
+  type AliasWordTriplet,
+  type GenerateAliasFromTripletOptions
+} from './alias-triplet.js'
+export {
+  createDisplayRegistry,
+  extendDisplayRegistry,
+  configureDisplayRegistry,
+  getDisplayRegistry,
+  resolveAliasKindProfile,
+  effectiveSeedIncludesKind,
+  effectiveDedupSlots,
+  DEFAULT_DISPLAY_REGISTRY,
+  type AliasKindProfile,
+  type DisplayRegistry,
+  type CreateDisplayRegistryOptions
+} from './display-registry.js'
+export {
+  aliasFromDid,
+  nameFromDid,
+  colorFromDid,
+  type AliasFromDidOptions
+} from './alias-from-did.js'

@@ -45,5 +45,5 @@ Point hooks at `.githooks` after clone (`git config core.hooksPath .githooks`). 
 ## Layout
 
 - `packages/js` — npm package (`@local-hosting/did`)
-- `packages/swift` — SPM mirror (parity vectors)
+- `packages/swift` — SPM mirror (crypto + entity-signing; `swift test` runs `identity-crypto-parity-v1` goldens)
 - `vectors/` — shared crypto/DID goldens

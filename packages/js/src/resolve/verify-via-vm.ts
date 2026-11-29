@@ -1,16 +1,24 @@
 import { createError } from '../error.js'
-import { createResolver } from './create-resolver.js'
+import { createResolver, type Resolver } from './create-resolver.js'
 import { PublicKey } from '../crypto/keys.js'
 import { DID_JWT_KEY_FRAGMENT } from '../jwt/constants.js'
 import { extractPublicKeyFromDidKeySync, publicKeyFromMultibaseBody } from '../methods/key/key-extract.js'
 import { parseDidJwk, jwkToPublicKeyBuffer } from '../methods/jwk/jwk-method.js'
 import { parseEntitySigningDid } from '../methods/entity-signing/entity-signing-did.js'
 
-const defaultResolver = createResolver()
+/** Lazy default resolver so {@link configureEntitySigningRegistry} is visible after import. */
+let defaultResolver: Resolver | null = null
+
+function getDefaultResolver(): Resolver {
+  if (!defaultResolver) {
+    defaultResolver = createResolver()
+  }
+  return defaultResolver
+}
 
 export async function publicKeyForVerificationMethod(did: string, kid?: string): Promise<PublicKey> {
   const vmRef = kid ?? `${did}${DID_JWT_KEY_FRAGMENT}`
-  const resolved = await defaultResolver.resolve(did)
+  const resolved = await getDefaultResolver().resolve(did)
   if (!resolved.didDocument?.verificationMethod?.length) {
     throw createError('DID_RESOLVE', 'No verification methods in DID document')
   }

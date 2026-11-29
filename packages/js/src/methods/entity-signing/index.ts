@@ -16,6 +16,7 @@ export {
 export {
   createEntitySigningMethod,
   entitySigningMethod,
+  entitySigningResolverMethodNames,
   formatEntityDidFromPublicKey,
   toDidKey
 } from './entity-method.js'

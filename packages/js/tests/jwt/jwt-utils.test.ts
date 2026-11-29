@@ -421,14 +421,42 @@ describe('Generic JWT Utils', () => {
       expect(parseResult.valid).toBe(true)
     })
 
-    it('accepts a kid with no fragment as long as it equals the issuer', () => {
+    it('rejects a kid with no fragment even when it equals the issuer', () => {
       const parseResult = JWTUtils.parseJWT(
         makeJwt(
           { alg: 'ES256K', typ: 'JWT', kid: 'did:user:zOK' },
           { iss: 'did:user:zOK', sub: 'did:user:zOK', aud: 'a', iat: Math.floor(Date.now() / 1000) }
         )
       )
-      expect(parseResult.valid).toBe(true)
+      expect(parseResult.valid).toBe(false)
+      expect(parseResult.error).toMatch(/kid.*#key-1/i)
+    })
+  })
+
+  describe('JWT expiry helpers fail closed', () => {
+    it('treats missing or unreadable exp as expired', () => {
+      expect(JWTUtils.isJWTExpired('not-a-jwt')).toBe(true)
+      expect(JWTUtils.isJWTExpiredOrNearExpiry('a.b.c')).toBe(true)
+      const noExp = Buffer.from(JSON.stringify({ sub: 'x' })).toString('base64url')
+      const header = Buffer.from(JSON.stringify({ alg: 'ES256K' })).toString('base64url')
+      expect(JWTUtils.isJWTExpired(`${header}.${noExp}.sig`)).toBe(true)
+    })
+  })
+
+  describe('generateChallengeMessage', () => {
+    it('rejects CR/LF injection in challenge fields', () => {
+      expect(() =>
+        JWTUtils.generateChallengeMessage({
+          nonce: 'abc',
+          hostUrl: 'https://evil.example\nNonce: forged'
+        })
+      ).toThrow(/CR or LF/i)
+      expect(() =>
+        JWTUtils.generateChallengeMessage({
+          nonce: 'abc',
+          additionalFields: { Role: 'admin\nNonce: other' }
+        })
+      ).toThrow(/CR or LF/i)
     })
   })
 })

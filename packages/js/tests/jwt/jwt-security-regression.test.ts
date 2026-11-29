@@ -72,4 +72,17 @@ describe('jwt security regression', () => {
     const pub = new PublicKey(Buffer.from(pk))
     expect(await pub.verifyMessage(messageB, Buffer.from(sigFalse).toString('hex'))).toBe(false)
   })
+
+  it('rejects verified JWT when audience binding does not match', async () => {
+    const user = await loadParityJwtIdentity('alpha')
+    const jwt = await JWTUtils.createJWT(
+      { subject: user.did, audience: 'did:host:service-a', expiresIn: '1h' },
+      user.signer
+    )
+    const ok = await JWTUtils.verifyJWT(jwt, user.verifier, { audience: 'did:host:service-a' })
+    expect(ok.valid).toBe(true)
+    const bad = await JWTUtils.verifyJWT(jwt, user.verifier, { audience: 'did:host:service-b' })
+    expect(bad.valid).toBe(false)
+    expect(bad.error).toMatch(/audience mismatch/i)
+  })
 })

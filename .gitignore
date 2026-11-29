@@ -36,3 +36,6 @@ _secrets.yml
 *.sw?
 
 *.tsbuildinfo
+
+# SwiftPM
+packages/swift/.build/

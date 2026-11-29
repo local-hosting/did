@@ -1,7 +1,7 @@
-SPM package — parity vectors smoke tests today; crypto APIs track `packages/js`.
+SPM package — `@local-hosting/did` Swift mirror (crypto + entity-signing; parity against repo `vectors/`).
 
 ```bash
 swift test --package-path packages/swift
 ```
 
-Fixture: `Tests/DidTests/Resources/crypto-parity.vectors.json` (keep in sync with repo `vectors/`).
+Fixture: `Tests/DidTests/Resources/crypto-parity.vectors.json` (kept in sync via `yarn generate:vectors` from repo root).
