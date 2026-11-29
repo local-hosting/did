@@ -9,7 +9,8 @@ import {
   isEntitySigningDid,
   parseEntitySigningDid,
   requireSigningDid,
-  signingDidsShareMultibaseKey
+  signingDidsShareMultibaseKey,
+  validateSigningDidUri
 } from '../../../src/methods/entity-signing/entity-signing-did.js'
 import { getEntitySigningRegistry } from '../../../src/methods/entity-signing/registry.js'
 import { configureCryptoParityWireProfile } from '../../fixtures/crypto-parity-wire-profile.js'
@@ -74,5 +75,13 @@ describe('entity-signing did', () => {
     expect(() => requireSigningDid('did:host:zSoundHost')).toThrow(/Invalid signing DID/)
     expect(isEntitySigningDid('did:resource:zHost')).toBe(false)
     expect(isEntitySigningDid(`did:key:${SAMPLE_Z}`)).toBe(false)
+  })
+
+  it('validateSigningDidUri accepts entity URIs and rejects garbage', () => {
+    const user = formatEntityDidUri('user', SAMPLE_Z)
+    expect(validateSigningDidUri(user)).toEqual({ valid: true, did: user })
+    expect(validateSigningDidUri('did:jwk:eyJhbGciOiJFUzI1NksiLCJ0eXAiOiJKV1QifQ').valid).toBe(true)
+    expect(validateSigningDidUri('not-a-did').valid).toBe(false)
+    expect(validateSigningDidUri('did:host:zSoundHost').valid).toBe(false)
   })
 })

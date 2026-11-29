@@ -59,5 +59,5 @@ public func ensureAppEntitySigningRegistry() {
 | --- | --- | --- |
 | secp256k1 sign/verify, ECDH wire | yes (`CryptoParityFixtureTests`) | yes |
 | entity-signing registry | yes | yes |
-| JWT ES256K | not yet | yes — `packages/js/tests/jwt/` |
-| Display registry | not yet | yes — `packages/js/tests/display/` |
+| JWT ES256K | yes (`JWTUtilsTests`) | yes — `packages/js/tests/jwt/` |
+| Display registry | yes (`DisplayTests`) | yes — `packages/js/tests/display/` |

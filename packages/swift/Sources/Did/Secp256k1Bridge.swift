@@ -1,15 +1,20 @@
 import Foundation
 import P256K
 
-protocol Secp256k1Bridge: Sendable {
+public protocol Secp256k1Bridge: Sendable {
   func sign(message: Data, privateKey: Data) -> Data?
   func verify(signature: Data, message: Data, publicKey: Data) -> Bool
   func getPublicKey(privateKey: Data, compressed: Bool) -> Data?
   func getSharedSecret(privateKey: Data, publicKey: Data, compressed: Bool) -> Data?
 }
 
-enum Secp256k1BridgeFactory {
-  static func shared() -> any Secp256k1Bridge { LibSecp256k1Bridge.shared }
+public enum Secp256k1BridgeFactory {
+  public static func shared() -> any Secp256k1Bridge { LibSecp256k1Bridge.shared }
+}
+
+/// Verify ECDSA (ES256K wire) over raw message bytes — `prehash: true`, `lowS: true` parity with JS.
+public func verifySecp256k1Signature(signature: Data, message: Data, publicKey: Data) -> Bool {
+  Secp256k1BridgeFactory.shared().verify(signature: signature, message: message, publicKey: publicKey)
 }
 
 /// libsecp256k1 via P256K — `{ prehash: true, lowS: true }` parity with `@noble/curves`.
