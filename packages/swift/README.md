@@ -1,7 +1,7 @@
-# Did (Swift)
+SPM package — `@local-hosting/did` Swift mirror (crypto + entity-signing; parity against repo `vectors/`).
 
-SPM package for cross-platform DID/crypto parity with `packages/js`.
+```bash
+swift test --package-path packages/swift
+```
 
-- Golden vectors: repo root `vectors/crypto-parity.vectors.json` (bundled in `DidTests`).
-- **v0.1:** fixture load + schema smoke tests; byte-level crypto port tracks JS `Did` module.
-- Consumers (e.g. downstream apps) should depend on this package once crypto APIs land; until then run parity in JS.
+Fixture: `Tests/DidTests/Resources/crypto-parity.vectors.json` (kept in sync via `yarn generate:vectors` from repo root).

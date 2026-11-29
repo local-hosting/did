@@ -36,7 +36,15 @@ const VENDOR_NEUTRAL_RULES = ENCODED.map((encoded, index) => [
   Buffer.from(encoded, 'base64').toString('utf8'),
 ]);
 
-const DEFAULT_SKIP_DIR = new Set(['node_modules', '.git', '.yarn', 'dist', 'coverage', '.next']);
+const DEFAULT_SKIP_DIR = new Set([
+  'node_modules',
+  '.git',
+  '.yarn',
+  'dist',
+  'coverage',
+  '.next',
+  '.build',
+]);
 const DEFAULT_SKIP_FILES = new Set([
   'scripts/check-vendor-neutral.mjs',
   'scripts/vn-scan-lib.mjs',

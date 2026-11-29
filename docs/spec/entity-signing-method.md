@@ -37,14 +37,18 @@ const appRegistry = createEntitySigningRegistry({
 
 configureEntitySigningRegistry(appRegistry)
 
-const resolver = createResolver([
+// Option A — default resolver tracks the active registry (aliases included):
+const resolver = createResolver()
+
+// Option B — freeze an explicit driver (no global registry dependency at resolve time):
+const frozen = createResolver([
   keyMethod,
   jwkMethod,
   createEntitySigningMethod(appRegistry)
 ])
 ```
 
-HKDF info strings, ECDH wire domains (`configureEcdhWireDomains` from `@local-hosting/did/crypto`), and extra method names belong in the **consumer**, not in this package.
+HKDF info strings, ECDH wire domains (`configureEcdhWireDomains` from `@local-hosting/did/crypto`), and extra method names belong in the **host app**, not in this package.
 
 ## Parse vs trust
 

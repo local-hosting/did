@@ -7,6 +7,7 @@
     "packages/js"
   ],
   "scripts": {
+    "generate:vectors": "yarn workspace @local-hosting/did build && node scripts/generate-crypto-parity-vectors.mjs",
     "build": "yarn workspace @local-hosting/did build",
     "typecheck": "yarn workspace @local-hosting/did typecheck",
     "test": "yarn workspace @local-hosting/did test",

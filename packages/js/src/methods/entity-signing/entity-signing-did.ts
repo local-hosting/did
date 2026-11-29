@@ -1,7 +1,7 @@
 /** Entity-signing DID runtime (parse, format, narrow) — registry-driven method names. */
 
 import type { AliasEntityKind } from '../../types/alias.js'
-import type { DIDSigningString } from '../../types/did.js'
+import type { DIDSigningString, DIDValidationResult } from '../../types/did.js'
 import type { DIDEntityString, ParsedEntitySigningDid } from './entity-signing-types.js'
 import { parseEntityMethodName, parseEntityMethodNameLoose } from './alias-entity-kind.js'
 import {
@@ -237,4 +237,45 @@ export function formatSigningDidUri(
   multibaseKeyId: string
 ): DIDSigningString {
   return formatEntityDidUri(method, multibaseKeyId)
+}
+
+export type ValidateSigningDidUriOptions = {
+  minLength?: number
+  maxLength?: number
+}
+
+/**
+ * Structural validation for entity-signing / did:key-style URIs (not cryptographic trust).
+ */
+export function validateSigningDidUri(
+  did: string,
+  options: ValidateSigningDidUriOptions = {}
+): DIDValidationResult {
+  const minLength = options.minLength ?? 20
+  const maxLength = options.maxLength ?? 500
+  try {
+    if (!did || typeof did !== 'string') {
+      return { valid: false, did: '', error: 'DID must be a non-empty string' }
+    }
+    if (did.startsWith('did:jwk:')) {
+      if (did.length < minLength || did.length > maxLength) {
+        return { valid: false, did: '', error: 'Invalid DID length — security validation failed' }
+      }
+      return { valid: true, did }
+    }
+    if (!isEntitySigningDid(did)) {
+      return {
+        valid: false,
+        did: '',
+        error: 'Invalid DID format — expected did:jwk:… or did:<method>:… entity signing URI'
+      }
+    }
+    if (did.length < minLength || did.length > maxLength) {
+      return { valid: false, did: '', error: 'Invalid DID length — security validation failed' }
+    }
+    return { valid: true, did }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    return { valid: false, did: '', error: `DID validation failed: ${errorMessage}` }
+  }
 }

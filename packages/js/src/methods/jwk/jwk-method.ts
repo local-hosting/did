@@ -3,6 +3,7 @@ import { base64url } from '@scure/base'
 import type { DidMethod, DidResolutionResult } from '../../types/method.js'
 import type { JWK } from '../../types/crypto.js'
 import { compressedPublicKeyFromJwk } from '../../crypto/jwk-parity.js'
+import type { PublicKey } from '../../crypto/keys.js'
 import { DID_JWT_KEY_FRAGMENT } from '../../jwt/constants.js'
 import { createError } from '../../error.js'
 
@@ -70,4 +71,30 @@ export const jwkMethod: DidMethod = {
 
 export function jwkToPublicKeyBuffer(jwk: JWK): Buffer {
   return compressedPublicKeyFromJwk(jwk)
+}
+
+/** Build secp256k1 JWK JSON from an uncompressed public key buffer (0x04 ‖ x ‖ y). */
+export function publicKeyToJwk(publicKey: PublicKey): JWK {
+  const buf = publicKey.toBuffer()
+  if (buf.length !== 65 || buf[0] !== 0x04) {
+    throw createError('JWK_PUBLIC_KEY', 'Expected 65-byte uncompressed secp256k1 public key')
+  }
+  return {
+    kty: 'EC',
+    crv: 'secp256k1',
+    x: base64url.encode(buf.subarray(1, 33)),
+    y: base64url.encode(buf.subarray(33, 65)),
+    use: 'sig',
+    alg: 'ES256K'
+  }
+}
+
+export function encodeDidJwkFromPublicKey(publicKey: PublicKey): string {
+  const jwk = publicKeyToJwk(publicKey)
+  const payload = base64url.encode(new TextEncoder().encode(JSON.stringify(jwk)))
+  return `did:jwk:${payload}`
+}
+
+export function isDidJwkString(did: string): boolean {
+  return did.startsWith('did:jwk:')
 }

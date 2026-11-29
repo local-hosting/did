@@ -1,0 +1,109 @@
+# TypeScript consumer adoption
+
+Install from GitHub Packages (`@local-hosting/did`). Node **≥ 26**.
+
+## 1. Entity-signing registry (required for app methods)
+
+Register **your** method names and HKDF info before minting or resolving `did:<method>:z…` URIs.
+
+```ts
+import {
+  configureEntitySigningRegistry,
+  configureEcdhWireDomains,
+  createEntitySigningRegistry,
+  createResolver
+} from '@local-hosting/did'
+
+const registry = createEntitySigningRegistry({
+  methods: ['user', 'agent', 'host', 'worker', 'org', 'resource'],
+  methodAliases: { server: 'host', bot: 'agent' },
+  bareBase58StorageMethods: ['resource'],
+  hkdfInfoV1: {
+    user: 'myapp.identity.signing.v1.user',
+    agent: 'myapp.identity.signing.v1.agent',
+    resource: 'myapp.identity.signing.v1.resource'
+    // one entry per methods[] entry you derive keys for
+  }
+})
+
+configureEntitySigningRegistry(registry)
+configureEcdhWireDomains({ saltUtf8: 'myapp-ecdh-aesgcm-v1' })
+
+export const resolver = createResolver()
+```
+
+Details: [spec/entity-signing-method.md](spec/entity-signing-method.md).
+
+## 2. Keys and DIDs
+
+```ts
+import { PrivateKey, addMulticodecPrefix } from '@local-hosting/did/crypto'
+import {
+  formatEntityDidUri,
+  multibaseKeyIdFromPublicKey
+} from '@local-hosting/did/methods/entity-signing'
+
+const privateKey = PrivateKey.fromRandom()
+const publicKey = await privateKey.toPublicKey()
+const multibase = multibaseKeyIdFromPublicKey(publicKey, addMulticodecPrefix)
+const did = formatEntityDidUri('user', multibase)
+```
+
+`did:key` and `did:jwk` live under `/methods/key` and `/methods/jwk`. Prefer entity-signing when you need app method names on the wire.
+
+## 3. Resolution and auth paths
+
+```ts
+import { extractPublicKeyForAuth } from '@local-hosting/did/resolve'
+
+const publicKey = extractPublicKeyForAuth(did)
+// use publicKey for signature verify — parsing alone is not authentication
+```
+
+See [SECURITY.md](../SECURITY.md).
+
+## 4. JWT (ES256K)
+
+```ts
+import { JWTUtils } from '@local-hosting/did/jwt'
+
+// Supply JWTSigner / JWTVerifier from your keys; bind aud/sub on verify in app code.
+```
+
+Tests: `packages/js/tests/jwt/`.
+
+## 5. Display (optional nicknames / colors)
+
+```ts
+import {
+  configureDisplayRegistry,
+  createDisplayRegistry,
+  aliasFromDid
+} from '@local-hosting/did/display'
+
+configureDisplayRegistry(
+  createDisplayRegistry({
+    defaultKind: 'user',
+    fallback: { wordlists: [adjectives, colors, animals], seedIncludesKind: false },
+    profilesByKind: {
+      resource: { wordlists: natureLists, seedIncludesKind: true, dedupSlots: true }
+    },
+    colorFromSeed: myColorFn
+  })
+)
+
+const alias = aliasFromDid(did)
+```
+
+Wordlist **data** stays in your app; only the hash/registry machinery ships here.
+
+## 6. Parity testing in your repo
+
+- **Conformance:** depend on a released `@local-hosting/did` and run its test suite in CI, or import neutral vectors from this repo’s `vectors/` only for cross-checks.
+- **Profile regression:** generate a **second** `identity-crypto-parity-v1` JSON with your production `wireDomains`; exercise your thin facades. Do not copy bytes from this repo’s neutral file.
+
+Regenerate neutral vectors here: `yarn generate:vectors` (see [vectors/README.md](../vectors/README.md)).
+
+## 7. What not to fork
+
+Implement new crypto, new method drivers, or new JWT behavior **in this package** and release a semver bump. Consumer repos should hold configuration, UX (mnemonic flows, keychain), and product events only.

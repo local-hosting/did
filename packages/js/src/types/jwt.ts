@@ -14,6 +14,14 @@ export type JWTVerificationResult = {
   signature?: string
 }
 
+/** Optional binding checks after signature verification. */
+export type JWTVerifyOptions = {
+  /** When set, `payload.aud` must equal this value. */
+  audience?: string
+  /** When set, `payload.sub` must equal this value. */
+  subject?: string
+}
+
 export type JWTSigner = {
   getIssuer(): string
   signMessageForJwtWireFormat(message: Buffer): Promise<string>
