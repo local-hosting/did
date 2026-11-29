@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Drop `buffer` polyfill dependency; use Node `node:buffer` (engines ≥ 26) to shrink supply-chain surface for Socket/npm audits.
+
 ## 0.1.3
 
 - npmjs publish via Trusted Publishing; Socket `socket.yml` and release docs.

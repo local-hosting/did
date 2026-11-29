@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { base64url } from '@scure/base'
 import { secp256k1 } from '@noble/curves/secp256k1.js'
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 import { JWTUtils } from '../../src/jwt/jwt-utils.js'
 import { PrivateKey, PublicKey } from '../../src/crypto/keys.js'
 import { loadParityJwtIdentity } from '../fixtures/jwt-signing-harness.js'

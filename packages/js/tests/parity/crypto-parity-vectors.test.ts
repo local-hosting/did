@@ -1,6 +1,6 @@
 /** Cross-SDK parity against `vectors/crypto-parity.vectors.json`. */
 import { describe, it, expect, beforeAll } from 'vitest'
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 import { mnemonicToSeed } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
 import vectors from '../../../../vectors/crypto-parity.vectors.json' with { type: 'json' }

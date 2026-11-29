@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 import { base64url } from '@scure/base'
 import { PrivateKey, PublicKey } from '../../../src/crypto/keys.js'
 import {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
-import { Buffer } from 'buffer'
+import { Buffer } from 'node:buffer'
 import { JWTUtils, clearVerifyCache } from '../../src/jwt/jwt-utils.js'
 import {
   jwtVerifierFromPublicKey,
