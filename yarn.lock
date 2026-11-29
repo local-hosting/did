@@ -52,7 +52,6 @@ __metadata:
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.1"
   peerDependencies:
-    "@noble/curves": ^2.4.0
     "@noble/hashes": ^2.4.0
     "@scure/base": ^2.4.0
     "@scure/bip39": ^2.4.0
