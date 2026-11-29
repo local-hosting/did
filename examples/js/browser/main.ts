@@ -1,6 +1,12 @@
-import { formatSharedKeyRoundTrip, runConsumerDemo } from '../lib/consumer-demo.ts'
+import {
+  formatBip39Consistency,
+  formatSharedKeyRoundTrip,
+  runConsumerDemo
+} from '../lib/consumer-demo.ts'
+import { DEMO_MNEMONIC_24, DEMO_MNEMONIC_GOLDEN_USER_DID } from '../lib/demo-golden-mnemonic.ts'
+import { generateMnemonic24, normalizeMnemonicPhrase } from '../lib/mnemonic-principal.ts'
 
-function el(tag: string, className?: string): HTMLElement {
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
   if (className) node.className = className
   return node
@@ -14,17 +20,7 @@ function fieldRow(label: string, valueEl: HTMLElement): HTMLElement {
   return row
 }
 
-function renderShell(): {
-  didEl: HTMLElement
-  aliasEl: HTMLElement
-  nameEl: HTMLElement
-  colorSwatchEl: HTMLElement
-  colorHexEl: HTMLElement
-  jwtEl: HTMLPreElement
-  cryptoEl: HTMLPreElement
-  statusEl: HTMLElement
-  runBtn: HTMLButtonElement
-} {
+function renderShell() {
   const app = document.getElementById('app')
   if (!app) throw new Error('missing #app')
 
@@ -32,8 +28,30 @@ function renderShell(): {
   const h1 = el('h1')
   h1.textContent = '@local-hosting/did — consumer demo'
   const subtitle = el('p', 'subtitle')
-  subtitle.textContent = 'Entity signing · display · shared-key AES · ES256K JWT (published dist/)'
+  subtitle.textContent =
+    'BIP39 → entity-signing DID · display · shared-key AES · ES256K JWT (published dist/)'
   header.append(h1, subtitle)
+
+  const mnemonicCard = el('section', 'card')
+  const mnemonicTitle = el('h3')
+  mnemonicTitle.textContent = 'BIP39 recovery phrase (24 words)'
+  const mnemonicHint = el('p', 'hint')
+  mnemonicHint.textContent =
+    'Default is public parity vector alpha. Generate a fresh 24-word phrase or edit manually, then Run demo (two derives, same DID).'
+  const mnemonicInput = el('textarea', 'mnemonic-input')
+  mnemonicInput.rows = 4
+  mnemonicInput.spellcheck = false
+  mnemonicInput.autocomplete = 'off'
+  mnemonicInput.value = DEMO_MNEMONIC_24
+  const mnemonicActions = el('div', 'actions')
+  const generateMnemonicBtn = el('button', 'btn')
+  generateMnemonicBtn.type = 'button'
+  generateMnemonicBtn.textContent = 'Generate new 24 words'
+  mnemonicActions.append(generateMnemonicBtn)
+  mnemonicCard.append(mnemonicTitle, mnemonicHint, mnemonicInput, mnemonicActions)
+
+  const bip39El = el('pre', 'output')
+  bip39El.textContent = 'Consistency check output appears here after run.'
 
   const card = el('section', 'card')
   const h3 = el('h3')
@@ -60,18 +78,24 @@ function renderShell(): {
   )
 
   const actions = el('div', 'actions')
-  const runBtn = el('button', 'btn btn-primary') as HTMLButtonElement
+  const runBtn = el('button', 'btn btn-primary')
   runBtn.type = 'button'
   runBtn.textContent = 'Run demo'
   actions.append(runBtn)
 
   const statusEl = el('p')
-  const jwtEl = el('pre', 'output') as HTMLPreElement
-  jwtEl.textContent = 'JWT appears here after run.'
-  const cryptoEl = el('pre', 'output') as HTMLPreElement
-  cryptoEl.textContent = 'Plaintext, SharedKeyCiphertext, and decrypted text appear here after run.'
-
   card.append(h3, fields, actions, statusEl)
+
+  const bip39Card = el('section', 'card')
+  const bip39Title = el('h3')
+  bip39Title.textContent = 'Consistent DID from mnemonic'
+  bip39Card.append(bip39Title, bip39El)
+
+  const jwtEl = el('pre', 'output')
+  jwtEl.textContent = 'JWT appears here after run.'
+
+  const cryptoEl = el('pre', 'output')
+  cryptoEl.textContent = 'Plaintext, SharedKeyCiphertext, and decrypted text appear here after run.'
 
   const jwtCard = el('section', 'card')
   const jwtTitle = el('h3')
@@ -83,7 +107,7 @@ function renderShell(): {
   cryptoTitle.textContent = 'Shared-key crypto'
   cryptoCard.append(cryptoTitle, cryptoEl)
 
-  app.append(header, card, jwtCard, cryptoCard)
+  app.append(header, mnemonicCard, card, bip39Card, jwtCard, cryptoCard)
 
   return {
     didEl,
@@ -93,6 +117,9 @@ function renderShell(): {
     colorHexEl,
     jwtEl,
     cryptoEl,
+    bip39El,
+    mnemonicInput,
+    generateMnemonicBtn,
     statusEl,
     runBtn
   }
@@ -100,27 +127,48 @@ function renderShell(): {
 
 const shell = renderShell()
 
+shell.generateMnemonicBtn.addEventListener('click', () => {
+  shell.mnemonicInput.value = generateMnemonic24()
+  shell.bip39El.textContent = 'New phrase generated — Run demo to derive DID.'
+})
+
 shell.runBtn.addEventListener('click', async () => {
   shell.runBtn.disabled = true
   shell.statusEl.textContent = 'Running…'
   shell.statusEl.className = ''
   try {
-    const result = await runConsumerDemo({ audience: 'did-examples-browser' })
+    const mnemonic = shell.mnemonicInput.value
+    const useGolden = normalizeMnemonicPhrase(mnemonic) === normalizeMnemonicPhrase(DEMO_MNEMONIC_24)
+
+    const result = await runConsumerDemo({
+      audience: 'did-examples-browser',
+      mnemonic,
+      goldenUserDid: useGolden ? DEMO_MNEMONIC_GOLDEN_USER_DID : undefined
+    })
+
     shell.didEl.textContent = result.principal.did
     shell.aliasEl.textContent = result.alias
     shell.nameEl.textContent = result.name
     shell.colorHexEl.textContent = result.color
     shell.colorSwatchEl.style.backgroundColor = result.color
+    shell.bip39El.textContent = formatBip39Consistency({
+      ...result,
+      goldenDid: useGolden ? DEMO_MNEMONIC_GOLDEN_USER_DID : undefined
+    })
     shell.jwtEl.textContent = result.jwt
     shell.cryptoEl.textContent = formatSharedKeyRoundTrip(result)
 
     const jwtOk = result.jwtValid
     const cryptoOk = result.sharedKeyRoundTripOk
-    if (jwtOk && cryptoOk) {
-      shell.statusEl.textContent = 'All checks ok (JWT + display + shared-key)'
+    const bip39Ok = result.bip39DidConsistent && result.bip39GoldenDidMatch !== false
+
+    if (jwtOk && cryptoOk && bip39Ok) {
+      shell.statusEl.textContent = 'All checks ok (BIP39 + JWT + display + shared-key)'
       shell.statusEl.className = 'status-ok'
     } else {
       const parts: string[] = []
+      if (!result.bip39DidConsistent) parts.push('BIP39 consistency failed')
+      if (result.bip39GoldenDidMatch === false) parts.push('golden vector mismatch')
       if (!jwtOk) parts.push('JWT verify failed')
       if (!cryptoOk) parts.push('shared-key round-trip failed')
       shell.statusEl.textContent = parts.join('; ')

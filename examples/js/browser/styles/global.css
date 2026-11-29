@@ -120,3 +120,21 @@ pre.output {
   align-items: center;
   gap: 6px;
 }
+
+.hint {
+  color: #666;
+  font-size: 12px;
+  margin: 0 0 8px 0;
+}
+
+.mnemonic-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  resize: vertical;
+}

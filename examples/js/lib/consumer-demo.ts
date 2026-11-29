@@ -6,15 +6,26 @@ import {
 import { aliasFromDid, colorFromDid, nameFromDid } from '@local-hosting/did/display'
 import { JWTUtils } from '@local-hosting/did/jwt'
 import type { SigningPrincipal } from '@local-hosting/did/principal'
-import { createSigningPrincipalFromSeed } from '@local-hosting/did/principal'
 
 import { configureExampleDisplayRegistry } from './configure-example-display.ts'
+import { DEMO_MNEMONIC_24, DEMO_MNEMONIC_GOLDEN_USER_DID } from './demo-golden-mnemonic.ts'
 import { jwtSignerFromPrincipal, jwtVerifierFromPrincipal } from './jwt-from-principal.ts'
+import {
+  mnemonicWordCount,
+  normalizeMnemonicPhrase,
+  proveConsistentDidFromMnemonic
+} from './mnemonic-principal.ts'
 
 const SHARED_KEY_PLAINTEXT = 'did-examples-consumer-proof'
 
 export type ConsumerDemoResult = {
   principal: SigningPrincipal
+  mnemonic: string
+  mnemonicWords: number
+  didFromMnemonicA: string
+  didFromMnemonicB: string
+  bip39DidConsistent: boolean
+  bip39GoldenDidMatch: boolean | null
   jwt: string
   jwtValid: boolean
   alias: string
@@ -24,6 +35,28 @@ export type ConsumerDemoResult = {
   sharedKeyCiphertext: SharedKeyCiphertext
   sharedKeyDecrypted: string
   sharedKeyRoundTripOk: boolean
+}
+
+/** Multi-line BIP39 consistency proof (two derives + optional golden vector). */
+export function formatBip39Consistency(result: {
+  mnemonicWords: number
+  didFromMnemonicA: string
+  didFromMnemonicB: string
+  bip39DidConsistent: boolean
+  bip39GoldenDidMatch: boolean | null
+  goldenDid?: string
+}): string {
+  const lines = [
+    `mnemonic: ${result.mnemonicWords} BIP39 words loaded`,
+    `did (derive 1): ${result.didFromMnemonicA}`,
+    `did (derive 2): ${result.didFromMnemonicB}`,
+    `consistent: ${result.bip39DidConsistent ? 'ok' : 'mismatch'}`
+  ]
+  if (result.goldenDid) {
+    lines.push(`golden vector: ${result.bip39GoldenDidMatch ? 'ok' : 'mismatch'}`)
+    lines.push(`expected: ${result.goldenDid}`)
+  }
+  return lines.join('\n')
 }
 
 /** Multi-line summary for CLI and browser (plaintext → wire → decrypt). */
@@ -51,12 +84,21 @@ export function randomSeed32(): Uint8Array {
 
 export async function runConsumerDemo(options: {
   audience: string
-  seed?: Uint8Array
+  /** BIP39 English phrase; defaults to parity vector `alpha`. */
+  mnemonic?: string
+  /** When set, assert DID matches this golden `did:user:…` row. */
+  goldenUserDid?: string
 }): Promise<ConsumerDemoResult> {
   configureExampleDisplayRegistry()
 
-  const seed = options.seed ?? randomSeed32()
-  const principal = await createSigningPrincipalFromSeed(seed, 'user')
+  const mnemonic = normalizeMnemonicPhrase(options.mnemonic ?? DEMO_MNEMONIC_24)
+  const { principal, didA, didB, consistent } = await proveConsistentDidFromMnemonic(mnemonic, 'user')
+  const golden =
+    options.goldenUserDid ??
+    (mnemonic === normalizeMnemonicPhrase(DEMO_MNEMONIC_24) ? DEMO_MNEMONIC_GOLDEN_USER_DID : undefined)
+  const bip39GoldenDidMatch =
+    golden === undefined ? null : principal.did === golden
+
   const signer = jwtSignerFromPrincipal(principal)
   const verifier = jwtVerifierFromPrincipal(principal)
 
@@ -83,6 +125,12 @@ export async function runConsumerDemo(options: {
 
   return {
     principal,
+    mnemonic,
+    mnemonicWords: mnemonicWordCount(mnemonic),
+    didFromMnemonicA: didA,
+    didFromMnemonicB: didB,
+    bip39DidConsistent: consistent,
+    bip39GoldenDidMatch,
     jwt,
     jwtValid: verify.valid,
     alias,

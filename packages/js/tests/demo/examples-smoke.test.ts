@@ -14,6 +14,8 @@ describe('examples smoke', () => {
       env: { ...process.env }
     })
     expect(out).toContain('verify: ok')
+    expect(out).toContain('consistent: ok')
+    expect(out).toContain('golden vector: ok')
     expect(out).toContain('alias:')
     expect(out).toContain('color:')
     expect(out).toContain('plaintext:')
