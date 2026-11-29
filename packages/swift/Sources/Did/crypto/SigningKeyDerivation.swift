@@ -20,14 +20,17 @@ public func defaultSigningKeyHkdfInfoV1(kind: String, prefix: String = "identity
 
 func resolveSigningKeyHkdfInfo(
   kind: String,
-  overrides: [String: String]?,
+  registry: EntitySigningRegistry,
   options: SigningKeyHkdfOptions?
 ) -> (salt: String, info: String) {
+  let registrySalt = registry.hkdfSaltV1?.isEmpty == false
+    ? registry.hkdfSaltV1!
+    : entitySigningKeyHkdfSaltV1
   if let info = options?.info {
-    return (options?.salt ?? entitySigningKeyHkdfSaltV1, info)
+    return (options?.salt ?? registrySalt, info)
   }
-  let info = overrides?[kind] ?? defaultSigningKeyHkdfInfoV1(kind: kind)
-  return (options?.salt ?? entitySigningKeyHkdfSaltV1, info)
+  let info = registry.hkdfInfoV1[kind] ?? defaultSigningKeyHkdfInfoV1(kind: kind)
+  return (options?.salt ?? registrySalt, info)
 }
 
 private func isValidSecretKey(_ key: Data) -> Bool {
@@ -44,11 +47,7 @@ public func deriveSigningPrivateKeyFromSeed(
     throw CryptoKeysError.seedTooShort
   }
   let registry = getEntitySigningRegistry()
-  let resolved = resolveSigningKeyHkdfInfo(
-    kind: entityKind,
-    overrides: registry.hkdfInfoV1,
-    options: hkdfOptions
-  )
+  let resolved = resolveSigningKeyHkdfInfo(kind: entityKind, registry: registry, options: hkdfOptions)
   let saltData = Data(resolved.salt.utf8)
   var infoData = Data(resolved.info.utf8)
   for attempt in 0..<8 {

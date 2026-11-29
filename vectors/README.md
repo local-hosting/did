@@ -12,7 +12,7 @@ Regenerate from repo root:
 yarn generate:vectors
 ```
 
-Writes this file and copies to `packages/swift/Tests/DidTests/Resources/crypto-parity.vectors.json`.
+Writes this file and copies to `packages/swift/Tests/DIDTests/Resources/crypto-parity.vectors.json`.
 
 ## Consumer app fixtures
 

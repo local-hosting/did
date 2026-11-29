@@ -14,7 +14,8 @@ export { generateSecureRandom, generateSecureRandomHex } from './random.js'
 export {
   coercePrivateKeyInput,
   decryptFromSender,
-  encryptForRecipient
+  encryptForRecipient,
+  publicKeyFromRecipientInput
 } from './recipient-crypto.js'
 export {
   configureEcdhWireDomains,

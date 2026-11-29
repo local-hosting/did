@@ -12,6 +12,8 @@ export type EntitySigningRegistry = {
   readonly bareBase58StorageMethods: ReadonlySet<string>
   /** Optional per-kind HKDF info strings (wire-stable derivations). */
   readonly hkdfInfoV1: Readonly<Record<string, string>>
+  /** Optional HKDF salt for seed → signing key (v1); defaults to package `ENTITY_SIGNING_KEY_HKDF_SALT_V1`. */
+  readonly hkdfSaltV1?: string
 }
 
 export type CreateEntitySigningRegistryOptions = {
@@ -19,6 +21,7 @@ export type CreateEntitySigningRegistryOptions = {
   methodAliases?: Record<string, string>
   bareBase58StorageMethods?: readonly string[]
   hkdfInfoV1?: Record<string, string>
+  hkdfSaltV1?: string
 }
 
 export function createEntitySigningRegistry(
@@ -33,11 +36,16 @@ export function createEntitySigningRegistry(
     methodAliases[raw.toLowerCase()] = canonical.toLowerCase()
   }
   const bare = new Set((options.bareBase58StorageMethods ?? []).map(m => m.toLowerCase()))
+  const hkdfSaltV1 =
+    typeof options.hkdfSaltV1 === 'string' && options.hkdfSaltV1.trim().length > 0
+      ? options.hkdfSaltV1.trim()
+      : undefined
   return {
     methods,
     methodAliases,
     bareBase58StorageMethods: bare,
-    hkdfInfoV1: Object.freeze({ ...(options.hkdfInfoV1 ?? {}) })
+    hkdfInfoV1: Object.freeze({ ...(options.hkdfInfoV1 ?? {}) }),
+    ...(hkdfSaltV1 ? { hkdfSaltV1 } : {})
   }
 }
 

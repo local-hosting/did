@@ -2,7 +2,7 @@ import { Buffer } from '../platform/buffer.js'
 import { createError } from '../error.js'
 import { PrivateKey, PublicKey } from './keys.js'
 import { generateSecureRandom } from './random.js'
-import { secp256k1 } from '@noble/curves/secp256k1.js'
+import { extractPublicKeyForAuth } from '../resolve/verify-via-vm.js'
 
 function freshEphemeralPrivateKey(): PrivateKey {
   for (let i = 0; i < 16; i++) {
@@ -13,6 +13,22 @@ function freshEphemeralPrivateKey(): PrivateKey {
     }
   }
   throw createError('CRYPTO_BADKEY', 'Could not allocate ephemeral encrypt key')
+}
+
+/** Normalize recipient material: `PublicKey`, signing DID, or 33/65-byte public key hex. */
+export function publicKeyFromRecipientInput(input: PublicKey | string): PublicKey {
+  if (input instanceof PublicKey) {
+    return input
+  }
+  const trimmed = input.trim()
+  if (trimmed.startsWith('did:')) {
+    return extractPublicKeyForAuth(trimmed)
+  }
+  const hex = trimmed.replace(/^0x/i, '')
+  if (!/^[0-9a-fA-F]+$/.test(hex) || (hex.length !== 66 && hex.length !== 130 && hex.length !== 128)) {
+    throw createError('CRYPTO_KEYLEN', 'Recipient must be a signing DID or public key hex')
+  }
+  return new PublicKey(Buffer.from(hex, 'hex'))
 }
 
 export function coercePrivateKeyInput(privateKey: PrivateKey | string): PrivateKey {

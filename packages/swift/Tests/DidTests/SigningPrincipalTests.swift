@@ -1,5 +1,5 @@
 import XCTest
-@testable import Did
+@testable import DID
 
 final class SigningPrincipalTests: XCTestCase {
   override func setUp() {

@@ -54,6 +54,73 @@ public enum JWTUtils {
     return Date().addingTimeInterval(leewaySeconds) >= exp
   }
 
+  public static func isJWTExpiredOrNearExpiry(
+    _ jwt: String,
+    refreshLeadSeconds: TimeInterval = defaultJWTRefreshLeadSeconds
+  ) -> Bool {
+    guard let exp = jwtExpirationDate(jwt) else { return true }
+    return Date().addingTimeInterval(refreshLeadSeconds) >= exp
+  }
+
+  public struct ChallengeContext: Sendable {
+    public var purpose: String
+    public var hostUrl: String?
+    public var userDid: String?
+    public var nonce: String
+    public var additionalFields: [String: String]?
+
+    public init(
+      purpose: String = "Authentication Challenge",
+      hostUrl: String? = nil,
+      userDid: String? = nil,
+      nonce: String,
+      additionalFields: [String: String]? = nil
+    ) {
+      self.purpose = purpose
+      self.hostUrl = hostUrl
+      self.userDid = userDid
+      self.nonce = nonce
+      self.additionalFields = additionalFields
+    }
+  }
+
+  public static func generateChallengeMessage(context: ChallengeContext) throws -> String {
+    try assertChallengeFieldSafe(label: "purpose", value: context.purpose)
+    try assertChallengeFieldSafe(label: "nonce", value: context.nonce)
+
+    var parts = [challengeSigningPrefix, context.purpose]
+    if let host = context.hostUrl, !host.isEmpty {
+      try assertChallengeFieldSafe(label: "hostUrl", value: host)
+      parts.append("Host: \(host)")
+    }
+    if let user = context.userDid, !user.isEmpty {
+      try assertChallengeFieldSafe(label: "userDid", value: user)
+      parts.append("User: \(user)")
+    }
+    if let additional = context.additionalFields {
+      for (key, value) in additional.sorted(by: { $0.key < $1.key }) {
+        try assertChallengeFieldSafe(label: "additionalFields key (\(key))", value: key)
+        try assertChallengeFieldSafe(label: "additionalFields[\(key)]", value: value)
+        parts.append("\(key): \(value)")
+      }
+    }
+    parts.append("Nonce: \(context.nonce)")
+    return parts.joined(separator: "\n")
+  }
+
+  public static func generateChallengeNonce() -> String {
+    var bytes = [UInt8](repeating: 0, count: 10)
+    _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+    let ms = Int64(Date().timeIntervalSince1970 * 1000)
+    return "\(ms)-\(Data(bytes).hexString)"
+  }
+
+  private static func assertChallengeFieldSafe(label: String, value: String) throws {
+    if value.contains("\r") || value.contains("\n") {
+      throw JWTError.challengeFieldUnsafe(label)
+    }
+  }
+
   public static func createJWT(
     did: String,
     privateKey: PrivateKey,
@@ -118,23 +185,49 @@ public enum JWTUtils {
       return JWTVerificationResult(valid: false, error: "Unsupported algorithm. Only ES256K is supported")
     }
     if let typ = header["typ"] as? String, typ != "JWT" {
-      return JWTVerificationResult(valid: false, error: "Unsupported JWT typ")
+      return JWTVerificationResult(valid: false, error: "Unsupported JWT typ. Expected JWT or omit typ")
     }
     guard let sub = payload["sub"] as? String, !sub.isEmpty else {
-      return JWTVerificationResult(valid: false, error: "JWT payload must include sub")
+      return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string sub")
     }
     guard let aud = payload["aud"] as? String, !aud.isEmpty else {
-      return JWTVerificationResult(valid: false, error: "JWT payload must include aud")
+      return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string aud")
     }
     guard let exp = payload["exp"] as? Int, exp > 0 else {
-      return JWTVerificationResult(valid: false, error: "JWT payload must include exp")
+      return JWTVerificationResult(valid: false, error: "JWT payload must include a numeric exp (Unix seconds)")
     }
-    guard let iss = payload["iss"] as? String, !iss.isEmpty, iss == sub else {
+    guard let iss = payload["iss"] as? String, !iss.isEmpty else {
+      return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string iss")
+    }
+    if iss != sub {
       return JWTVerificationResult(valid: false, error: "JWT iss must equal sub")
+    }
+    guard let jti = payload["jti"] as? String, !jti.isEmpty else {
+      return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string jti")
+    }
+    if iss.count < 3 || iss.count > 500 {
+      return JWTVerificationResult(valid: false, error: "Invalid issuer length. Expected between 3-500 characters")
+    }
+    guard let kid = header["kid"] as? String, !kid.isEmpty else {
+      return JWTVerificationResult(valid: false, error: "JWT header must include kid")
+    }
+  let expectedKid = "\(iss)\(didJwtKeyFragment)"
+    if kid != expectedKid {
+      return JWTVerificationResult(valid: false, error: "JWT header kid does not reference issuer DID")
     }
     let now = Int(Date().timeIntervalSince1970)
     if exp < now {
       return JWTVerificationResult(valid: false, error: "Token expired")
+    }
+    guard let iat = payload["iat"] as? Int else {
+      return JWTVerificationResult(valid: false, error: "JWT payload must include a numeric iat (Unix seconds)")
+    }
+    if iat > now + 60 {
+      return JWTVerificationResult(valid: false, error: "JWT issued in the future")
+    }
+    let maxLifetimeSec = 60 * 60 * 24 * 30
+    if exp - iat > maxLifetimeSec {
+      return JWTVerificationResult(valid: false, error: "JWT lifetime (exp - iat) exceeds maximum")
     }
     return nil
   }
@@ -144,4 +237,5 @@ public enum JWTError: Error {
   case subjectIssuerMismatch
   case encodeFailed
   case signFailed
+  case challengeFieldUnsafe(String)
 }

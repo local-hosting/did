@@ -18,6 +18,7 @@ const registry = createEntitySigningRegistry({
   methods: ['user', 'agent', 'host', 'worker', 'org', 'resource'],
   methodAliases: { server: 'host', bot: 'agent' },
   bareBase58StorageMethods: ['resource'],
+  hkdfSaltV1: 'myapp.identity.bip39-to-secp256k1-signing.hkdf-salt.v1',
   hkdfInfoV1: {
     user: 'myapp.identity.signing.v1.user',
     agent: 'myapp.identity.signing.v1.agent',

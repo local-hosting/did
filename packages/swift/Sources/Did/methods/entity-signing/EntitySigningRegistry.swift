@@ -5,6 +5,7 @@ public struct EntitySigningRegistry: Sendable {
   public let methodAliases: [String: String]
   public let bareBase58StorageMethods: Set<String>
   public let hkdfInfoV1: [String: String]
+  public let hkdfSaltV1: String?
 }
 
 public struct CreateEntitySigningRegistryOptions: Sendable {
@@ -12,17 +13,20 @@ public struct CreateEntitySigningRegistryOptions: Sendable {
   public var methodAliases: [String: String] = [:]
   public var bareBase58StorageMethods: [String] = []
   public var hkdfInfoV1: [String: String] = [:]
+  public var hkdfSaltV1: String?
 
   public init(
     methods: [String],
     methodAliases: [String: String] = [:],
     bareBase58StorageMethods: [String] = [],
-    hkdfInfoV1: [String: String] = [:]
+    hkdfInfoV1: [String: String] = [:],
+    hkdfSaltV1: String? = nil
   ) {
     self.methods = methods
     self.methodAliases = methodAliases
     self.bareBase58StorageMethods = bareBase58StorageMethods
     self.hkdfInfoV1 = hkdfInfoV1
+    self.hkdfSaltV1 = hkdfSaltV1
   }
 }
 
@@ -38,11 +42,13 @@ public func createEntitySigningRegistry(_ options: CreateEntitySigningRegistryOp
     aliases[raw.lowercased()] = canonical.lowercased()
   }
   let bare = Set(options.bareBase58StorageMethods.map { $0.lowercased() })
+  let salt = options.hkdfSaltV1?.trimmingCharacters(in: .whitespacesAndNewlines)
   return EntitySigningRegistry(
     methods: methods,
     methodAliases: aliases,
     bareBase58StorageMethods: bare,
-    hkdfInfoV1: options.hkdfInfoV1
+    hkdfInfoV1: options.hkdfInfoV1,
+    hkdfSaltV1: (salt?.isEmpty == false) ? salt : nil
   )
 }
 
