@@ -20,6 +20,9 @@ export function coercePrivateKeyInput(privateKey: PrivateKey | string): PrivateK
     return privateKey
   }
   const hex = privateKey.trim().replace(/^0x/i, '')
+  if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+    throw createError('CRYPTO_KEYLEN', 'Private key hex must be exactly 32 bytes (64 hex chars)')
+  }
   return new PrivateKey(Buffer.from(hex, 'hex'))
 }
 

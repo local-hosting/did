@@ -1,9 +1,21 @@
-Shared crypto/DID parity fixtures for `packages/js` and `packages/swift` tests.
+Shared crypto/DID parity fixtures for `packages/js` and `packages/swift` tests (both must stay green on this file).
 
 | File | Schema | Notes |
 | --- | --- | --- |
-| `crypto-parity.vectors.json` | `identity-crypto-parity-v1` | Cross-SDK golden bytes; `wireDomains` holds fixture HKDF/ECDH/method registry strings used to reproduce those bytes. |
+| `crypto-parity.vectors.json` | `identity-crypto-parity-v1` | Cross-SDK golden bytes; `wireDomains` mirrors package-default `identity.*` HKDF/ECDH strings and a generic `resource` app method. |
 
-Parity tests call `configureCryptoParityWireProfile()` (reads `wireDomains` from this JSON). Package **defaults** remain vendor-neutral (`identity.*` salts/info).
+Parity tests call `configureCryptoParityWireProfile()` (reads `wireDomains` from this JSON).
 
-Regenerate: maintain a generator in the repo that owns your wire profile, then copy/update this JSON. The `vectors/` tree is excluded from product-name scans because fixtures may embed historical wire literals.
+Regenerate from repo root:
+
+```bash
+yarn generate:vectors
+```
+
+Writes this file and copies to `packages/swift/Tests/DidTests/Resources/crypto-parity.vectors.json`.
+
+## Consumer app fixtures
+
+Downstream apps may keep a **parallel** `identity-crypto-parity-v1` JSON with the **same schema** but **app-specific** `wireDomains` (HKDF info strings, ECDH salt, extra method names). Regenerate with your own generator that targets your production registry — **do not byte-copy** this neutral file. Run those tests against thin facades in the consumer repo only.
+
+Conformance for the shared library is defined solely by this repo’s `vectors/` and `packages/js/tests/parity/`. See [docs/README.md](../docs/README.md#conformance).

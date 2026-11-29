@@ -5,11 +5,11 @@ import { base64url } from '@scure/base'
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js'
 
 // Import types from centralized location
-import type { JWTOptions, JWTVerificationResult } from '../types/jwt.js'
+import type { JWTOptions, JWTVerificationResult, JWTVerifyOptions } from '../types/jwt.js'
 import type { JWTSigner, JWTVerifier } from '../types/jwt.js'
 
 // Re-export types for external use
-export type { JWTOptions, JWTVerificationResult }
+export type { JWTOptions, JWTVerificationResult, JWTVerifyOptions }
 export type { JWTSigner, JWTVerifier }
 
 /**
@@ -152,12 +152,51 @@ function validateJwtKidHeader(header: Record<string, unknown>, issuer: string): 
   if (typeof header.kid !== 'string' || header.kid.length === 0) {
     return parseJwtInvalid('Invalid JWT header: kid must be a non-empty string')
   }
-  const hashIdx = header.kid.indexOf('#')
-  const kidDid = hashIdx === -1 ? header.kid : header.kid.slice(0, hashIdx)
-  if (kidDid !== issuer) {
-    return parseJwtInvalid(`JWT header kid (${header.kid}) does not reference issuer DID (${issuer})`)
+  const expectedKid = `${issuer}${_DID_JWT_KEY_FRAGMENT}`
+  if (header.kid !== expectedKid) {
+    return parseJwtInvalid(
+      `JWT header kid (${header.kid}) must equal issuer DID with ${_DID_JWT_KEY_FRAGMENT} (${expectedKid})`
+    )
   }
   return null
+}
+
+function jwtVerifyCacheKey(jwt: string, options?: JWTVerifyOptions): string {
+  if (!options?.audience && !options?.subject) {
+    return jwt
+  }
+  return `${jwt}\0aud:${options.audience ?? ''}\0sub:${options.subject ?? ''}`
+}
+
+function validateJwtVerifyBindings(
+  payload: Record<string, unknown> | undefined,
+  options?: JWTVerifyOptions
+): JWTVerificationResult | null {
+  if (!options) {
+    return null
+  }
+  if (options.audience !== undefined) {
+    if (typeof payload?.aud !== 'string' || payload.aud !== options.audience) {
+      return parseJwtInvalid(
+        `JWT audience mismatch: expected ${options.audience}, got ${String(payload?.aud)}`
+      )
+    }
+  }
+  if (options.subject !== undefined) {
+    if (typeof payload?.sub !== 'string' || payload.sub !== options.subject) {
+      return parseJwtInvalid(
+        `JWT subject mismatch: expected ${options.subject}, got ${String(payload?.sub)}`
+      )
+    }
+  }
+  return null
+}
+
+/** Reject CR/LF so challenge line parsers cannot be spoofed via injected fields. */
+function assertChallengeFieldSafe(label: string, value: string): void {
+  if (/[\r\n]/.test(value)) {
+    throw createError('JWT_CHALLENGE', `${label} must not contain CR or LF`)
+  }
 }
 
 function validateJwtExpiryAndIat(payload: Record<string, unknown>): JWTVerificationResult | null {
@@ -274,23 +313,30 @@ export class JWTUtils {
     return exp
   }
 
-  /** True when the JWT is past `exp` (optional leeway for clock skew). */
+  /**
+   * True when the JWT is past `exp` (optional leeway for clock skew).
+   * Unreadable / missing `exp` is treated as expired (fail closed) — this helper is
+   * not authentication; always {@link verifyJWT} for trust decisions.
+   */
   static isJWTExpired(jwt: string, leewaySeconds = 0): boolean {
     const exp = JWTUtils.jwtExpirationUnix(jwt)
     if (exp == null) {
-      return false
+      return true
     }
     return Date.now() / 1000 + leewaySeconds >= exp
   }
 
-  /** True when the JWT is expired or within `refreshLeadSeconds` of expiry. */
+  /**
+   * True when the JWT is expired or within `refreshLeadSeconds` of expiry.
+   * Unreadable / missing `exp` is treated as expired (fail closed).
+   */
   static isJWTExpiredOrNearExpiry(
     jwt: string,
     refreshLeadSeconds = JWTUtils.defaultJWTRefreshLeadSeconds
   ): boolean {
     const exp = JWTUtils.jwtExpirationUnix(jwt)
     if (exp == null) {
-      return false
+      return true
     }
     return Date.now() / 1000 + refreshLeadSeconds >= exp
   }
@@ -349,7 +395,7 @@ export class JWTUtils {
       // Sign the data
       const signature = await this.signData(dataToSign, signer)
       // Signature is a hex string, convert to bytes
-      const signatureBytes = Buffer.from(signature, 'hex')
+      const signatureBytes = Uint8Array.from(Buffer.from(signature, 'hex'))
       const encodedSignature = base64url.encode(signatureBytes)
 
       // Combine to form JWT
@@ -439,33 +485,45 @@ export class JWTUtils {
   /**
    * Verify JWT token with cryptographic validation.
    *
-   * **Requires `verifier`:** without it, returns `{ valid: false }` (emits `JWT_VERIFIER_REQUIRED`).
+   * **Requires `verifier`:** without it, returns `{ valid: false }`.
+   * Pass `options.audience` / `options.subject` to bind the verified token to an expected
+   * audience or subject (cross-service replay protection).
    * For structure-only checks (no signature), use {@link JWTUtils.parseJWT}.
    *
    * @param jwt - The JWT token to verify
    * @param verifier - Signature verifier (required for `valid: true`)
+   * @param options - Optional audience / subject binding after a valid signature
    * @returns Verification result with payload and metadata
    */
-  static async verifyJWT(jwt: string, verifier?: JWTVerifier): Promise<JWTVerificationResult> {
+  static async verifyJWT(
+    jwt: string,
+    verifier?: JWTVerifier,
+    options?: JWTVerifyOptions
+  ): Promise<JWTVerificationResult> {
     if (verifier) {
-      const cached = getCachedVerification(jwt)
+      const cacheKey = jwtVerifyCacheKey(jwt, options)
+      const cached = getCachedVerification(cacheKey)
       if (cached) return cached
-      const inflight = _inflightVerify.get(jwt)
+      const inflight = _inflightVerify.get(cacheKey)
       if (inflight) return inflight
 
-      const run = this.runVerifyJWT(jwt, verifier)
-      _inflightVerify.set(jwt, run)
+      const run = this.runVerifyJWT(jwt, verifier, options)
+      _inflightVerify.set(cacheKey, run)
       try {
         return await run
       } finally {
-        _inflightVerify.delete(jwt)
+        _inflightVerify.delete(cacheKey)
       }
     }
 
-    return this.runVerifyJWT(jwt, verifier)
+    return this.runVerifyJWT(jwt, verifier, options)
   }
 
-  private static async runVerifyJWT(jwt: string, verifier?: JWTVerifier): Promise<JWTVerificationResult> {
+  private static async runVerifyJWT(
+    jwt: string,
+    verifier?: JWTVerifier,
+    options?: JWTVerifyOptions
+  ): Promise<JWTVerificationResult> {
     try {
       // Parse JWT first (without emitting parse event, since we'll emit verify event)
       const parseResult = this.parseJWT(jwt, false)
@@ -483,6 +541,11 @@ export class JWTUtils {
           return sigCheck.result
         }
 
+        const binding = validateJwtVerifyBindings(payload, options)
+        if (binding) {
+          return binding
+        }
+
         const successResult: JWTVerificationResult = {
           valid: true,
           ...(payload && { payload }),
@@ -490,7 +553,7 @@ export class JWTUtils {
           ...(header && { header }),
           ...(encodedSignature && { signature: encodedSignature })
         }
-        setCachedVerification(jwt, successResult)
+        setCachedVerification(jwtVerifyCacheKey(jwt, options), successResult)
         return successResult
       }
 
@@ -581,19 +644,27 @@ export class JWTUtils {
     // signed challenge to the "TR_CHALLENGE_V1" domain so a signature from
     // this path cannot be replayed as a ledger entry, sync envelope, JWT, or
     // access proof, even if those ever adopt similar English prefixes.
-    const parts = [CHALLENGE_SIGNING_PREFIX, context.purpose ?? 'Authentication Challenge']
+    const purpose = context.purpose ?? 'Authentication Challenge'
+    assertChallengeFieldSafe('purpose', purpose)
+    assertChallengeFieldSafe('nonce', context.nonce)
+
+    const parts = [CHALLENGE_SIGNING_PREFIX, purpose]
 
     if (context.hostUrl) {
+      assertChallengeFieldSafe('hostUrl', context.hostUrl)
       parts.push(`Host: ${context.hostUrl}`)
     }
 
     if (context.userDid) {
+      assertChallengeFieldSafe('userDid', context.userDid)
       parts.push(`User: ${context.userDid}`)
     }
 
     // Add any additional fields
     if (context.additionalFields) {
       for (const [key, value] of Object.entries(context.additionalFields)) {
+        assertChallengeFieldSafe(`additionalFields key (${key})`, key)
+        assertChallengeFieldSafe(`additionalFields[${key}]`, value)
         parts.push(`${key}: ${value}`)
       }
     }

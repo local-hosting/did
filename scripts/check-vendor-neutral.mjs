@@ -6,7 +6,7 @@ import { runVendorNeutralScan } from './vn-scan-lib.mjs'
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const hits = runVendorNeutralScan({
   root,
-  skipRelPrefixes: ['vectors', 'packages/swift/Tests/DidTests/Resources'],
+  skipRelPrefixes: [],
   skipFiles: new Set([
     'scripts/check-vendor-neutral.mjs',
     'scripts/vn-scan-lib.mjs',
