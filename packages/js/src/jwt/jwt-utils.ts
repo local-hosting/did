@@ -349,7 +349,7 @@ export class JWTUtils {
       // Sign the data
       const signature = await this.signData(dataToSign, signer)
       // Signature is a hex string, convert to bytes
-      const signatureBytes = Buffer.from(signature, 'hex')
+      const signatureBytes = Uint8Array.from(Buffer.from(signature, 'hex'))
       const encodedSignature = base64url.encode(signatureBytes)
 
       // Combine to form JWT

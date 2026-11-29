@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.1.2 (unreleased)
+## 0.1.3 (unreleased)
+
+- `did:jwk`: `encodeDidJwkFromPublicKey`, `publicKeyToJwk`, `isDidJwkString`; JWK encode/parse + signing-principal tests.
+
+## 0.1.2
 
 - Remove `./signing` export (grant approval binding is product-owned).
 
