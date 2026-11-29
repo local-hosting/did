@@ -40,17 +40,7 @@ yarn test    # or yarn check
 
 If `yarn` complains about Yarn 1.x, corepack is not active in that shell—re-run `corepack enable` or open a new terminal.
 
-## Dev
-
-Node **≥26**. One-time on each machine (uses `packageManager` in root `package.json`):
-
-```bash
-corepack enable
-yarn install
-yarn test    # or yarn check
-```
-
-If `yarn` complains about Yarn 1.x, corepack is not active in that shell—re-run `corepack enable` or open a new terminal.
+**Examples:** [docs/examples.md](docs/examples.md) · `yarn example:js:identity` · `yarn test:examples`
 
 ## Git hooks
 
@@ -61,3 +51,4 @@ Point hooks at `.githooks` after clone (`git config core.hooksPath .githooks`). 
 - `packages/js` — npm package (`@local-hosting/did`)
 - `packages/swift` — SPM mirror (crypto + entity-signing; `swift test` runs `identity-crypto-parity-v1` goldens)
 - `vectors/` — shared crypto/DID goldens
+- `examples/` — runnable Node + browser demos (`yarn example:js:identity`, `yarn example:js:browser`)
