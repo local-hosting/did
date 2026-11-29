@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- Drop npm `buffer` dependency; portable byte helpers and `Uint8Array` throughout published `dist/`.
+- `PrivateKey` / `PublicKey` `toBuffer()` returns `Uint8Array`; use `toHex()` for hex strings.
+
 ## 0.1.5
 
 - Restore `buffer` dependency; route runtime `Buffer` through `src/platform/buffer.ts` so published ESM bundles in Vite/browser graphs.

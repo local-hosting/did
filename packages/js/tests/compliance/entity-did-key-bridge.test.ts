@@ -21,6 +21,6 @@ describe('entity signing ↔ did:key bridge', () => {
     const fromEntity = parseEntitySigningDid(entityDid)
     expect(fromEntity?.multibaseKey).toBe(multibase)
     const entityBytes = extractPublicKeyFromDidKeySync(keyDid!)
-    expect(entityBytes?.toString('hex')).toBe(pub.toHex())
+    expect(entityBytes && Buffer.from(entityBytes).toString('hex')).toBe(pub.toHex())
   })
 })

@@ -1,6 +1,6 @@
 {
   "name": "@local-hosting/did",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "DID Core–aligned secp256k1 methods (key, jwk, entity-signing), crypto, and JWT (ES256K)",
   "license": "MPL-2.0",
   "type": "module",
@@ -108,8 +108,7 @@
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@scure/base": "2.4.0",
-    "@scure/bip39": "2.4.0",
-    "buffer": "^6.0.3"
+    "@scure/bip39": "2.4.0"
   },
   "peerDependencies": {
     "@noble/hashes": "^2.4.0",

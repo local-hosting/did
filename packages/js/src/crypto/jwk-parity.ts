@@ -1,11 +1,10 @@
-import { Buffer } from '../platform/buffer.js'
 import { secp256k1 } from '@noble/curves/secp256k1.js'
 import { base64url } from '@scure/base'
 import { createError } from '../error.js'
 import type { JWK } from '../types/crypto.js'
 
 /** Build compressed secp256k1 public key bytes from JWK (requires `y` when parity matters). */
-export function compressedPublicKeyFromJwk(jwk: JWK): Buffer {
+export function compressedPublicKeyFromJwk(jwk: JWK): Uint8Array {
   if (jwk.kty !== 'EC' || jwk.crv !== 'secp256k1') {
     throw createError('JWK_BADTYPE', 'Unsupported key type - expected secp256k1 EC key')
   }
@@ -20,7 +19,7 @@ export function compressedPublicKeyFromJwk(jwk: JWK): Buffer {
     prefixed.set(x, 1)
     prefixed.set(y, 1 + x.length)
     const point = secp256k1.Point.fromBytes(prefixed)
-    return Buffer.from(point.toBytes(true))
+    return new Uint8Array(point.toBytes(true))
   }
   throw createError('JWK_NOY', 'JWK must contain y coordinate for secp256k1 compressed key recovery')
 }

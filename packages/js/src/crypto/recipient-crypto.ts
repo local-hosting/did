@@ -1,13 +1,14 @@
-import { Buffer } from '../platform/buffer.js'
+import { toBytes } from '../platform/bytes.js'
 import { createError } from '../error.js'
 import { PrivateKey, PublicKey } from './keys.js'
 import { generateSecureRandom } from './random.js'
 import { extractPublicKeyForAuth } from '../resolve/verify-via-vm.js'
+import type { BytesLike } from '../types/bytes.js'
 
 function freshEphemeralPrivateKey(): PrivateKey {
   for (let i = 0; i < 16; i++) {
     try {
-      return new PrivateKey(Buffer.from(generateSecureRandom(32)))
+      return new PrivateKey(generateSecureRandom(32))
     } catch {
       /* retry invalid scalar */
     }
@@ -28,7 +29,7 @@ export function publicKeyFromRecipientInput(input: PublicKey | string): PublicKe
   if (!/^[0-9a-fA-F]+$/.test(hex) || (hex.length !== 66 && hex.length !== 130 && hex.length !== 128)) {
     throw createError('CRYPTO_KEYLEN', 'Recipient must be a signing DID or public key hex')
   }
-  return new PublicKey(Buffer.from(hex, 'hex'))
+  return new PublicKey(toBytes(hex, 'hex'))
 }
 
 export function coercePrivateKeyInput(privateKey: PrivateKey | string): PrivateKey {
@@ -39,11 +40,11 @@ export function coercePrivateKeyInput(privateKey: PrivateKey | string): PrivateK
   if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
     throw createError('CRYPTO_KEYLEN', 'Private key hex must be exactly 32 bytes (64 hex chars)')
   }
-  return new PrivateKey(Buffer.from(hex, 'hex'))
+  return new PrivateKey(toBytes(hex, 'hex'))
 }
 
 export async function encryptForRecipient(
-  message: string | Buffer,
+  message: string | BytesLike,
   recipientPublicKey: PublicKey,
   senderPrivateKey?: PrivateKey
 ): Promise<string> {
