@@ -1,7 +1,5 @@
 # Security
 
-Report issues privately to the repository maintainers.
+Report vulnerabilities privately to the repository maintainers (GitHub Security Advisories or maintainer contact).
 
-- **Parse ≠ authenticate** — syntactic DID parse success does not imply a valid key or signature.
-- **Verify via VM** — prefer resolve → verification method → cryptographic verify for trust decisions.
-- **`entityKindFromDidLoose`** — UI/labels only; do not use on auth paths.
+Trust decisions: **resolve → verification method → cryptographic verify**. Parsing or `entityKindFromDidLoose` alone is not authentication. Method registry and HKDF policy: [docs/spec/entity-signing-method.md](docs/spec/entity-signing-method.md).

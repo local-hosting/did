@@ -2,9 +2,9 @@
 
 Vendor-neutral DID library: **secp256k1** crypto, **did:key** / **did:jwk** / **entity-signing** method drivers, DID Core–shaped resolution, ES256K JWT.
 
-## Install (Phase 1)
+## Install
 
-GitHub Packages (`access: restricted`):
+GitHub Packages (`access: restricted`).
 
 ```bash
 yarn add @local-hosting/did
@@ -24,7 +24,7 @@ const resolver = createResolver()
 const result = await resolver.resolve('did:user:z…')
 ```
 
-Product-specific DID method names and HKDF info strings belong in the **app registry**, not the generic default. See [docs/spec/entity-signing-method.md](docs/spec/entity-signing-method.md).
+Register product-specific method names and HKDF info in your app — [entity-signing spec](docs/spec/entity-signing-method.md). **Parse ≠ verify** on auth paths ([SECURITY.md](SECURITY.md)).
 
 ## Dev
 
