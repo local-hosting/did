@@ -4,6 +4,20 @@
   "description": "DID Core–aligned secp256k1 methods (key, jwk, entity-signing), crypto, and JWT (ES256K)",
   "license": "MPL-2.0",
   "type": "module",
+  "homepage": "https://github.com/local-hosting/did#readme",
+  "bugs": {
+    "url": "https://github.com/local-hosting/did/issues"
+  },
+  "keywords": [
+    "did",
+    "decentralized-identity",
+    "secp256k1",
+    "did-key",
+    "jwt",
+    "es256k",
+    "cryptography",
+    "entity-signing"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/local-hosting/did.git",
@@ -84,8 +98,9 @@
     "test": "vitest run",
     "check:vn": "node ../../scripts/check-vendor-neutral.mjs",
     "check:exports": "node scripts/validate-package-exports.mjs",
+    "check:pack": "node scripts/check-publish-pack.mjs",
     "check:audit": "node ../../scripts/check-deps-audit.mjs",
-    "check": "yarn check:vn && yarn check:audit && yarn build && yarn typecheck && yarn check:exports && yarn test"
+    "check": "yarn check:vn && yarn check:audit && yarn build && yarn typecheck && yarn check:exports && yarn check:pack && yarn test"
   },
   "dependencies": {
     "@noble/curves": "2.4.0",
