@@ -52,7 +52,21 @@ const did = formatEntityDidUri('user', multibase)
 
 `did:key` and `did:jwk` live under `/methods/key` and `/methods/jwk`. Prefer entity-signing when you need app method names on the wire.
 
-## 3. Resolution and auth paths
+## 3. Shared-key encryption (32-byte DEK-style keys)
+
+For data encrypted under a **pre-shared** 32-byte key (locker DEK, wrapped key material), use `/crypto` — not ECDH recipient encryption:
+
+```ts
+import { decryptWithSharedKey, encryptWithSharedKey } from '@local-hosting/did/crypto'
+
+const key = new Uint8Array(32) // from your KDF / wrap layer
+const boxed = await encryptWithSharedKey(key, plaintext, { aad: optionalAad })
+const plain = await decryptWithSharedKey(key, boxed, { aad: optionalAad })
+```
+
+Wire shape: `SharedKeyCiphertext` (`v`, `iv`, `ct`, optional `aad`). Tests: `packages/js/tests/crypto/symmetric-aead.test.ts`.
+
+## 4. Resolution and auth paths
 
 ```ts
 import { extractPublicKeyForAuth } from '@local-hosting/did/resolve'
@@ -63,7 +77,7 @@ const publicKey = extractPublicKeyForAuth(did)
 
 See [SECURITY.md](../SECURITY.md).
 
-## 4. JWT (ES256K)
+## 5. JWT (ES256K)
 
 ```ts
 import { JWTUtils } from '@local-hosting/did/jwt'
@@ -73,7 +87,7 @@ import { JWTUtils } from '@local-hosting/did/jwt'
 
 Tests: `packages/js/tests/jwt/`.
 
-## 5. Display (optional nicknames / colors)
+## 6. Display (optional nicknames / colors)
 
 ```ts
 import {
@@ -98,7 +112,7 @@ const alias = aliasFromDid(did)
 
 Wordlist **data** stays in your app; only the hash/registry machinery ships here.
 
-## 6. Test harness (`@local-hosting/did/testing`)
+## 7. Test harness (`@local-hosting/did/testing`)
 
 Vitest / integration harnesses can share stable pool helpers without pulling product identity code:
 
@@ -112,13 +126,13 @@ import { prewarmSigningPrincipalPool } from '@local-hosting/did/testing'
 - `vitestWorkerNamespace()` — `main` vs `worker-<id>` for per-worker pools.
 - `prewarmSigningPrincipalPool` / `SigningPrincipalPool` — stack pool over registered entity kinds.
 
-## 7. Parity testing in your repo
+## 8. Parity testing in your repo
 
 - **Conformance:** depend on a released `@local-hosting/did` and run its test suite in CI, or import neutral vectors from this repo’s `vectors/` only for cross-checks.
 - **Profile regression:** generate a **second** `identity-crypto-parity-v1` JSON with your production `wireDomains`; exercise your thin facades. Do not copy bytes from this repo’s neutral file.
 
 Regenerate neutral vectors here: `yarn generate:vectors` (see [vectors/README.md](../vectors/README.md)).
 
-## 8. What not to fork
+## 9. What not to fork
 
 Implement new crypto, new method drivers, or new JWT behavior **in this package** and release a semver bump. Consumer repos should hold configuration, UX (mnemonic flows, keychain), and product events only.

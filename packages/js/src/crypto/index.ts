@@ -22,3 +22,9 @@ export {
   DEFAULT_ECDH_AESGCM_HKDF_INFO,
   DEFAULT_ECDH_AESGCM_HKDF_SALT
 } from './ecdh-wire-domains.js'
+export {
+  decryptWithSharedKey,
+  decryptWithSharedKeyToBytes,
+  encryptWithSharedKey
+} from './symmetric-aead.js'
+export type { JWK, JWKValidationResult, SharedKeyCiphertext } from '../types/crypto.js'

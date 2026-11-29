@@ -13,3 +13,10 @@ export type JWKValidationResult = {
   publicKeyHex?: string
   error?: string
 }
+
+/** AES-256-GCM payload under a shared 32-byte key ({@link encryptWithSharedKey}). */
+export type SharedKeyCiphertext = {
+  iv: string
+  ct: string
+  tag: string
+}
