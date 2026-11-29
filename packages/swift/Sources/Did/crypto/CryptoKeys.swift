@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Security
 
 public enum CryptoKeysError: Error {
   case seedTooShort
@@ -82,6 +83,74 @@ public final class PrivateKey: @unchecked Sendable {
       throw CryptoKeysError.invalidPrivateKey
     }
     return sig.hexString
+  }
+
+  /// Encrypt for a recipient (ECDH secp256k1 + AES-256-GCM). Wire output is base64.
+  public func encrypt(message: Data, recipientPublicKey: PublicKey) throws -> String {
+    let ephemeral = try Self.randomPrivateKeyBytes()
+    let nonce = try Self.randomNonceBytes()
+    return try encrypt(
+      message: message,
+      recipientPublicKey: recipientPublicKey,
+      ephemeralPrivateKey: ephemeral,
+      nonce: nonce
+    )
+  }
+
+  /// Encrypt UTF-8 text for a recipient.
+  public func encrypt(message: String, recipientPublicKey: PublicKey) throws -> String {
+    try encrypt(message: Data(message.utf8), recipientPublicKey: recipientPublicKey)
+  }
+
+  /// Same as `encrypt(message:recipientPublicKey:)` — naming parity with JS `encryptForRecipient`.
+  public func encryptForRecipient(message: Data, recipientPublicKey: PublicKey) throws -> String {
+    try encrypt(message: message, recipientPublicKey: recipientPublicKey)
+  }
+
+  /// Deterministic wire (fixed ephemeral + nonce) for golden vectors and tests.
+  public func encrypt(
+    message: Data,
+    recipientPublicKey: PublicKey,
+    ephemeralPrivateKey: Data,
+    nonce: Data
+  ) throws -> String {
+    try buildEcdhAesGcmWireBase64(
+      message: message,
+      recipientPublicKey: recipientPublicKey,
+      ephemeralPrivateKey: ephemeralPrivateKey,
+      nonce: nonce
+    )
+  }
+
+  public func decryptFromSender(_ encryptedMessage: String) async throws -> String {
+    try await decrypt(encryptedMessage)
+  }
+
+  private static func randomPrivateKeyBytes() throws -> Data {
+    for _ in 0..<64 {
+      let candidate = secureRandomBytes(length: 32)
+      if (try? PrivateKey(candidate)) != nil {
+        return candidate
+      }
+    }
+    throw CryptoKeysError.encryptFailed
+  }
+
+  private static func randomNonceBytes() throws -> Data {
+    let nonce = secureRandomBytes(length: aesGcmNonceLength)
+    guard nonce.count == aesGcmNonceLength else { throw CryptoKeysError.encryptFailed }
+    return nonce
+  }
+
+  private static func secureRandomBytes(length: Int) -> Data {
+    var bytes = Data(count: length)
+    let result = bytes.withUnsafeMutableBytes {
+      SecRandomCopyBytes(kSecRandomDefault, length, $0.baseAddress!)
+    }
+    if result == errSecSuccess {
+      return bytes
+    }
+    return Data((0..<length).map { _ in UInt8.random(in: 0...255) })
   }
 
   public func decrypt(_ encryptedMessage: String) async throws -> String {

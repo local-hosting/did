@@ -60,8 +60,8 @@ For data encrypted under a **pre-shared** 32-byte key (locker DEK, wrapped key m
 import { decryptWithSharedKey, encryptWithSharedKey } from '@local-hosting/did/crypto'
 
 const key = new Uint8Array(32) // from your KDF / wrap layer
-const boxed = await encryptWithSharedKey(key, plaintext, { aad: optionalAad })
-const plain = await decryptWithSharedKey(key, boxed, { aad: optionalAad })
+const boxed = await encryptWithSharedKey(key, plaintext, optionalAadBytes)
+const plain = await decryptWithSharedKey(key, boxed, optionalAadBytes)
 ```
 
 Wire shape: `SharedKeyCiphertext` (`v`, `iv`, `ct`, optional `aad`). Tests: `packages/js/tests/crypto/symmetric-aead.test.ts`.
