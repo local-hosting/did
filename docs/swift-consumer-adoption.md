@@ -51,7 +51,11 @@ public func ensureAppEntitySigningRegistry() {
 2. Call your `ensureAppEntitySigningRegistry()` at process startup (before identities).
 3. Replace hand-rolled multibase/DID formatting with `Did` (`formatEntityDidUri`, `multibaseKeyIdFromPublicKey`, `extractPublicKeyForAuth`).
 4. Route signing/ECDH through `Did.PrivateKey` / `Did.PublicKey` or thin wrappers; delete parallel crypto targets once call sites move.
-5. JWT (ES256K) and display nicknames: use **JS package** today (`packages/js/tests/jwt/`, `/display`); Swift ports belong here when added.
+5. JWT (ES256K) and display nicknames: `Did` (`jwt/`, `display/` sources — same behavior as JS exports).
+
+## Source layout
+
+Library sources live under `Sources/Did/`, with subfolders aligned to JS `src/` (`display/`, `crypto/`, `jwt/`, `resolve/`, `methods/…`). SPM still exposes a single **`Did`** product.
 
 ## Conformance
 
