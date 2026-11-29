@@ -26,6 +26,10 @@ const result = await resolver.resolve('did:user:z…')
 
 Product-specific DID method names and HKDF info strings belong in the **app registry**, not the generic default. See [docs/spec/entity-signing-method.md](docs/spec/entity-signing-method.md).
 
+## Dev
+
+After clone: `yarn install`, then `yarn test` or `yarn check`. Yarn **4.18.1** is vendored under `.yarn/releases` (plain `yarn` works without corepack).
+
 ## Git hooks
 
 Point hooks at `.githooks` after clone (`git config core.hooksPath .githooks`). The `commit-msg` hook runs `scripts/check-commit-message-vn.mjs` and rejects closed-host product names in messages. Workspace sources are scanned by `yarn check` (`check-vendor-neutral`).
