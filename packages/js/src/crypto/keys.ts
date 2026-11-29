@@ -157,7 +157,7 @@ export class PrivateKey {
       const signature = secp256k1.sign(messageUint8, privateKeyUint8, { prehash: true, lowS: true })
 
       // Return the signature as a hex string
-      const signatureHex = Buffer.from(signature.toCompactRawBytes()).toString('hex')
+      const signatureHex = Buffer.from(signature).toString('hex')
 
       return signatureHex
     } catch (error) {
@@ -183,7 +183,7 @@ export class PrivateKey {
       const privateKeyUint8 = new Uint8Array(this.key)
       const messageUint8 = new Uint8Array(message)
       const signature = secp256k1.sign(messageUint8, privateKeyUint8, { prehash: true, lowS: true })
-      const signatureHex = Buffer.from(signature.toCompactRawBytes()).toString('hex')
+      const signatureHex = Buffer.from(signature).toString('hex')
 
       return signatureHex
     } catch (error) {

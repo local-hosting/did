@@ -19,8 +19,8 @@ export function compressedPublicKeyFromJwk(jwk: JWK): Buffer {
     prefixed[0] = 0x04
     prefixed.set(x, 1)
     prefixed.set(y, 1 + x.length)
-    const point = secp256k1.ProjectivePoint.fromHex(prefixed)
-    return Buffer.from(point.toRawBytes(true))
+    const point = secp256k1.Point.fromBytes(prefixed)
+    return Buffer.from(point.toBytes(true))
   }
   throw createError('JWK_NOY', 'JWK must contain y coordinate for secp256k1 compressed key recovery')
 }
