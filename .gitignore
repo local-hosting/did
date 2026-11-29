@@ -39,3 +39,4 @@ _secrets.yml
 
 # SwiftPM
 packages/swift/.build/
+examples/**/.build/

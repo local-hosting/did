@@ -12,7 +12,16 @@
     "build": "yarn workspace @local-hosting/did build",
     "typecheck": "yarn workspace @local-hosting/did typecheck",
     "test": "yarn workspace @local-hosting/did test",
-    "check": "yarn verify:toolchain && yarn workspace @local-hosting/did check"
+    "test:examples": "yarn build && yarn workspace @local-hosting/did test tests/demo/examples-smoke.test.ts",
+    "example:js:identity": "yarn build && node scripts/run-example.mjs examples/js/identity/run.ts",
+    "example:js:browser": "yarn build && yarn workspace @local-hosting/did exec vite --config ../../examples/js/browser/vite.config.ts",
+    "example:swift:identity": "swift run --package-path examples/swift/cli identity",
+    "example:swift:mac": "swift run --package-path examples/swift/mac",
+    "build:swift-examples": "bash scripts/build-swift-examples.sh",
+    "check": "yarn verify:toolchain && yarn workspace @local-hosting/did check && yarn test:examples"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0"
   },
   "engines": {
     "node": ">=26.0.0"

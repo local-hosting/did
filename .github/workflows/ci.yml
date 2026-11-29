@@ -3,7 +3,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 env:
@@ -28,3 +28,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Swift fixture smoke
         run: swift test --package-path packages/swift
+      - name: Swift examples compile
+        run: bash scripts/build-swift-examples.sh

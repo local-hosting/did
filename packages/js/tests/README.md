@@ -6,12 +6,17 @@ These tests are the **release gate** for vendor-neutral DID behavior. Downstream
 | --- | --- |
 | `parity/` | `identity-crypto-parity-v1` on repo `vectors/` |
 | `jwt/` | ES256K mint/verify, expiry, security regressions |
-| `crypto/` | Keys, recipient crypto, encrypt wire edge cases |
+| `crypto/` | Keys, recipient crypto, shared-key AES-GCM (`symmetric-aead`), encrypt wire edge cases |
 | `methods/` | `did:key`, `did:jwk`, entity-signing |
 | `security/` | Parse/auth boundaries, JWK parity, resolver |
 | `compliance/` | Resolution shape, entity ↔ did:key bridge |
 | `display/` | Alias registry and signing-DID format helpers |
 | `principal/` | Signing principal helpers |
+| `build/` | Vite Rollup smokes on published `dist/` (no `node:buffer` / npm `buffer` in bundle) |
+| `demo/` | Example runners smoke (`yarn test:examples` from repo root) |
+| `perf/` | Optional encrypt throughput (`DID_PERF=1`) — not part of default `yarn check` gate unless enabled |
+
+Runnable demos: [`../../examples/`](../../examples/README.md).
 
 Run: `yarn test` from repo root (or `packages/js`).
 
