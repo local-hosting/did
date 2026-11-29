@@ -1,0 +1,37 @@
+name: publish
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          registry-url: https://npm.pkg.github.com
+      - run: corepack enable && corepack prepare yarn@4.18.1 --activate
+      - run: yarn install --immutable
+        working-directory: .
+      - name: npm auth for Yarn
+        run: |
+          printf '@local-hosting:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> .npmrc
+        working-directory: .
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.TF_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+      - run: yarn build
+      - run: yarn npm publish --access restricted
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.TF_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}

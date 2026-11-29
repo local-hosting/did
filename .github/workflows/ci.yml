@@ -1,0 +1,26 @@
+# Toolchain aligned with local-hosting/workspace tooling/toolchain.json
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  TOOLCHAIN_NODE: "26"
+  TOOLCHAIN_YARN: "4.18.1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.TOOLCHAIN_NODE }}
+      - run: corepack enable && corepack prepare yarn@${{ env.TOOLCHAIN_YARN }} --activate
+      - run: yarn install --immutable
+      - run: yarn check
+      - name: Swift fixture smoke
+        run: swift test --package-path packages/swift
+        if: runner.os == 'macOS'

@@ -1,0 +1,106 @@
+{
+  "name": "@local-hosting/did",
+  "version": "0.1.0",
+  "description": "DID Core–aligned secp256k1 methods (key, jwk, entity-signing), crypto, and JWT (ES256K)",
+  "license": "MPL-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/local-hosting/did.git",
+    "directory": "packages/js"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./crypto": {
+      "types": "./dist/crypto/index.d.ts",
+      "import": "./dist/crypto/index.js",
+      "default": "./dist/crypto/index.js"
+    },
+    "./parse": {
+      "types": "./dist/parse/index.d.ts",
+      "import": "./dist/parse/index.js",
+      "default": "./dist/parse/index.js"
+    },
+    "./resolve": {
+      "types": "./dist/resolve/index.d.ts",
+      "import": "./dist/resolve/index.js",
+      "default": "./dist/resolve/index.js"
+    },
+    "./signing": {
+      "types": "./dist/signing/index.d.ts",
+      "import": "./dist/signing/index.js",
+      "default": "./dist/signing/index.js"
+    },
+    "./jwt": {
+      "types": "./dist/jwt/index.d.ts",
+      "import": "./dist/jwt/index.js",
+      "default": "./dist/jwt/index.js"
+    },
+    "./principal": {
+      "types": "./dist/principal/index.d.ts",
+      "import": "./dist/principal/index.js",
+      "default": "./dist/principal/index.js"
+    },
+    "./display": {
+      "types": "./dist/display/index.d.ts",
+      "import": "./dist/display/index.js",
+      "default": "./dist/display/index.js"
+    },
+    "./methods/key": {
+      "types": "./dist/methods/key/index.d.ts",
+      "import": "./dist/methods/key/index.js",
+      "default": "./dist/methods/key/index.js"
+    },
+    "./methods/jwk": {
+      "types": "./dist/methods/jwk/index.d.ts",
+      "import": "./dist/methods/jwk/index.js",
+      "default": "./dist/methods/jwk/index.js"
+    },
+    "./methods/entity-signing": {
+      "types": "./dist/methods/entity-signing/index.d.ts",
+      "import": "./dist/methods/entity-signing/index.js",
+      "default": "./dist/methods/entity-signing/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "yarn build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check:vn": "node ../../scripts/check-vendor-neutral.mjs",
+    "check:exports": "node scripts/validate-package-exports.mjs",
+    "check:audit": "node ../../scripts/check-deps-audit.mjs",
+    "check": "yarn check:vn && yarn check:audit && yarn build && yarn typecheck && yarn check:exports && yarn test"
+  },
+  "dependencies": {
+    "@noble/curves": "^1.9.7",
+    "@noble/hashes": "^1.8.0",
+    "@scure/base": "^1.2.6",
+    "@scure/bip39": "^1.6.0",
+    "buffer": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}
