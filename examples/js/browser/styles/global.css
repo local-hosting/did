@@ -81,3 +81,42 @@ pre.output {
   flex-wrap: wrap;
   margin-top: 12px;
 }
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.field-label {
+  color: #666;
+  font-size: 12px;
+}
+
+.mono {
+  font-family: inherit;
+  word-break: break-word;
+}
+
+.color-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.color-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

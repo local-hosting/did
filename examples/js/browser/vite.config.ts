@@ -16,6 +16,7 @@ export default defineConfig({
       { find: '@local-hosting/did/jwt', replacement: distEntry('jwt', 'index.js') },
       { find: '@local-hosting/did/principal', replacement: distEntry('principal', 'index.js') },
       { find: '@local-hosting/did/crypto', replacement: distEntry('crypto', 'index.js') },
+      { find: '@local-hosting/did/display', replacement: distEntry('display', 'index.js') },
       { find: '@local-hosting/did', replacement: distEntry('index.js') }
     ]
   },

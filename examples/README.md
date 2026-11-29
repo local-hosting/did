@@ -1,6 +1,6 @@
 # Examples
 
-Runnable code for **`packages/js`** (`@local-hosting/did`) and **`packages/swift`** (`DID`). Two tiers: CLI identity smoke and a small browser or desktop UI demo — consumers can mirror the same layout in app repos.
+Runnable code for **`packages/js`** (`@local-hosting/did`) and **`packages/swift`** (`DID`). Consumer-facing proof: entity signing, display (alias/name/color), shared-key encrypt/decrypt, and ES256K JWT — CLI plus browser or macOS UI.
 
 | Tier | Path | Command |
 | --- | --- | --- |

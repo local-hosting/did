@@ -1,13 +1,4 @@
-import { createSigningPrincipalFromSeed } from '@local-hosting/did/principal'
-import { JWTUtils } from '@local-hosting/did/jwt'
-
-import { jwtSignerFromPrincipal, jwtVerifierFromPrincipal } from '../lib/jwt-from-principal.ts'
-
-function randomSeed(): Uint8Array {
-  const seed = new Uint8Array(32)
-  crypto.getRandomValues(seed)
-  return seed
-}
+import { formatSharedKeyRoundTrip, runConsumerDemo } from '../lib/consumer-demo.ts'
 
 function el(tag: string, className?: string): HTMLElement {
   const node = document.createElement(tag)
@@ -15,34 +6,22 @@ function el(tag: string, className?: string): HTMLElement {
   return node
 }
 
-async function runDemo(): Promise<{
-  principal: Awaited<ReturnType<typeof createSigningPrincipalFromSeed>>
-  jwt: string
-  result: Awaited<ReturnType<typeof JWTUtils.verifyJWT>>
-}> {
-  const seed = randomSeed()
-  const principal = await createSigningPrincipalFromSeed(seed, 'user')
-  const signer = jwtSignerFromPrincipal(principal)
-  const verifier = jwtVerifierFromPrincipal(principal)
-
-  const jwt = await JWTUtils.createJWT(
-    {
-      subject: principal.did,
-      audience: 'did-examples-browser',
-      expiresIn: '1h',
-      claims: { surface: 'browser' }
-    },
-    signer
-  )
-
-  const result = await JWTUtils.verifyJWT(jwt, verifier)
-
-  return { principal, jwt, result }
+function fieldRow(label: string, valueEl: HTMLElement): HTMLElement {
+  const row = el('div', 'field-row')
+  const dt = el('span', 'field-label')
+  dt.textContent = label
+  row.append(dt, valueEl)
+  return row
 }
 
 function renderShell(): {
   didEl: HTMLElement
-  outputEl: HTMLPreElement
+  aliasEl: HTMLElement
+  nameEl: HTMLElement
+  colorSwatchEl: HTMLElement
+  colorHexEl: HTMLElement
+  jwtEl: HTMLPreElement
+  cryptoEl: HTMLPreElement
   statusEl: HTMLElement
   runBtn: HTMLButtonElement
 } {
@@ -51,16 +30,35 @@ function renderShell(): {
 
   const header = el('header', 'page-header')
   const h1 = el('h1')
-  h1.textContent = 'Entity signing — DID demo'
+  h1.textContent = '@local-hosting/did — consumer demo'
   const subtitle = el('p', 'subtitle')
-  subtitle.textContent = '@local-hosting/did · secp256k1 · ES256K JWT'
+  subtitle.textContent = 'Entity signing · display · shared-key AES · ES256K JWT (published dist/)'
   header.append(h1, subtitle)
 
   const card = el('section', 'card')
   const h3 = el('h3')
-  h3.textContent = 'Signing principal'
+  h3.textContent = 'Signing principal & display'
+
   const didEl = el('p', 'did-line')
   didEl.textContent = '—'
+  const aliasEl = el('span', 'mono')
+  aliasEl.textContent = '—'
+  const nameEl = el('span', 'mono')
+  nameEl.textContent = '—'
+  const colorSwatchEl = el('span', 'color-swatch')
+  const colorHexEl = el('span', 'mono')
+  colorHexEl.textContent = '—'
+  const colorField = el('span', 'color-field')
+  colorField.append(colorSwatchEl, document.createTextNode(' '), colorHexEl)
+
+  const fields = el('div', 'fields')
+  fields.append(
+    fieldRow('DID', didEl),
+    fieldRow('Alias', aliasEl),
+    fieldRow('Name', nameEl),
+    fieldRow('Color', colorField)
+  )
+
   const actions = el('div', 'actions')
   const runBtn = el('button', 'btn btn-primary') as HTMLButtonElement
   runBtn.type = 'button'
@@ -68,36 +66,70 @@ function renderShell(): {
   actions.append(runBtn)
 
   const statusEl = el('p')
-  const outputEl = el('pre', 'output') as HTMLPreElement
-  outputEl.textContent = 'Click Run demo to mint and verify a JWT.'
+  const jwtEl = el('pre', 'output') as HTMLPreElement
+  jwtEl.textContent = 'JWT appears here after run.'
+  const cryptoEl = el('pre', 'output') as HTMLPreElement
+  cryptoEl.textContent = 'Plaintext, SharedKeyCiphertext, and decrypted text appear here after run.'
 
-  card.append(h3, didEl, actions, statusEl, outputEl)
-  app.append(header, card)
+  card.append(h3, fields, actions, statusEl)
 
-  return { didEl, outputEl, statusEl, runBtn }
+  const jwtCard = el('section', 'card')
+  const jwtTitle = el('h3')
+  jwtTitle.textContent = 'JWT (ES256K)'
+  jwtCard.append(jwtTitle, jwtEl)
+
+  const cryptoCard = el('section', 'card')
+  const cryptoTitle = el('h3')
+  cryptoTitle.textContent = 'Shared-key crypto'
+  cryptoCard.append(cryptoTitle, cryptoEl)
+
+  app.append(header, card, jwtCard, cryptoCard)
+
+  return {
+    didEl,
+    aliasEl,
+    nameEl,
+    colorSwatchEl,
+    colorHexEl,
+    jwtEl,
+    cryptoEl,
+    statusEl,
+    runBtn
+  }
 }
 
-const { didEl, outputEl, statusEl, runBtn } = renderShell()
+const shell = renderShell()
 
-runBtn.addEventListener('click', async () => {
-  runBtn.disabled = true
-  statusEl.textContent = 'Running…'
-  statusEl.className = ''
+shell.runBtn.addEventListener('click', async () => {
+  shell.runBtn.disabled = true
+  shell.statusEl.textContent = 'Running…'
+  shell.statusEl.className = ''
   try {
-    const { principal, jwt, result } = await runDemo()
-    didEl.textContent = principal.did
-    outputEl.textContent = jwt
-    if (result.valid) {
-      statusEl.textContent = 'Verify: ok (ES256K)'
-      statusEl.className = 'status-ok'
+    const result = await runConsumerDemo({ audience: 'did-examples-browser' })
+    shell.didEl.textContent = result.principal.did
+    shell.aliasEl.textContent = result.alias
+    shell.nameEl.textContent = result.name
+    shell.colorHexEl.textContent = result.color
+    shell.colorSwatchEl.style.backgroundColor = result.color
+    shell.jwtEl.textContent = result.jwt
+    shell.cryptoEl.textContent = formatSharedKeyRoundTrip(result)
+
+    const jwtOk = result.jwtValid
+    const cryptoOk = result.sharedKeyRoundTripOk
+    if (jwtOk && cryptoOk) {
+      shell.statusEl.textContent = 'All checks ok (JWT + display + shared-key)'
+      shell.statusEl.className = 'status-ok'
     } else {
-      statusEl.textContent = `Verify failed: ${result.error ?? 'unknown'}`
-      statusEl.className = 'status-err'
+      const parts: string[] = []
+      if (!jwtOk) parts.push('JWT verify failed')
+      if (!cryptoOk) parts.push('shared-key round-trip failed')
+      shell.statusEl.textContent = parts.join('; ')
+      shell.statusEl.className = 'status-err'
     }
   } catch (err) {
-    statusEl.textContent = err instanceof Error ? err.message : String(err)
-    statusEl.className = 'status-err'
+    shell.statusEl.textContent = err instanceof Error ? err.message : String(err)
+    shell.statusEl.className = 'status-err'
   } finally {
-    runBtn.disabled = false
+    shell.runBtn.disabled = false
   }
 })

@@ -14,6 +14,11 @@ describe('examples smoke', () => {
       env: { ...process.env }
     })
     expect(out).toContain('verify: ok')
+    expect(out).toContain('alias:')
+    expect(out).toContain('color:')
+    expect(out).toContain('plaintext:')
+    expect(out).toContain('decrypted:')
+    expect(out).toContain('round-trip: ok')
   })
 
   it('browser demo entry files exist', () => {
