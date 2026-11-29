@@ -2,6 +2,7 @@
 /**
  * Regenerate cross-SDK crypto parity goldens for `vectors/` and Swift test resources.
  * Uses package-default vendor-neutral wire domains (see wireDomains in output).
+ * Mnemonic goldens: default identity.* HKDF salt + registry info — wireDomains.signingKeyHkdfSalt is the ECDH/signing wire profile label, not the mnemonic derivation path.
  *
  * Run: `yarn build && node scripts/generate-crypto-parity-vectors.mjs`
  */

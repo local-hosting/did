@@ -12,44 +12,52 @@
 .product(name: "Did", package: "Did")
 ```
 
-## Trustbase wire profile
+## App wire profile
 
-Trustbase must **not** use the generic `vectors/` `wireDomains` in production. Configure the active registry before crypto (mirror `entity-signing-registry.ts`):
+Production apps must **not** rely on generic `vectors/` `wireDomains`. Configure the active registry before crypto (mirror your TypeScript `entity-signing-registry`):
 
 ```swift
 import Did
 
-public let trustbaseEcdhAesGcmHkdfSalt = "trustbase-ecdh-aesgcm-v1"
+public let myAppEcdhAesGcmHkdfSalt = "myapp-ecdh-aesgcm-v1"
 
-public func ensureTrustbaseEntitySigningRegistry() {
+public func ensureAppEntitySigningRegistry() {
   configureEntitySigningRegistry(
     createEntitySigningRegistry(
       CreateEntitySigningRegistryOptions(
-        methods: ["user", "agent", "locker", "host", "worker", "org", "view"],
+        methods: ["user", "agent", "resource", "host", "worker", "org"],
         methodAliases: ["server": "host", "bot": "agent"],
-        bareBase58StorageMethods: ["locker"],
+        bareBase58StorageMethods: ["resource"],
         hkdfInfoV1: [
-          "user": "accord.identity.signing.v1.user",
-          "agent": "accord.identity.signing.v1.agent",
-          "locker": "accord.identity.signing.v1.locker",
-          "host": "accord.identity.signing.v1.server",
-          "worker": "accord.identity.signing.v1.worker",
-          "org": "accord.identity.signing.v1.org",
-          "view": "accord.identity.signing.v1.view"
+          "user": "myapp.identity.signing.v1.user",
+          "agent": "myapp.identity.signing.v1.agent",
+          "resource": "myapp.identity.signing.v1.resource",
+          "host": "myapp.identity.signing.v1.server",
+          "worker": "myapp.identity.signing.v1.worker",
+          "org": "myapp.identity.signing.v1.org"
         ]
       )
     )
   )
-  configureEcdhWireDomains(saltUtf8: trustbaseEcdhAesGcmHkdfSalt)
+  configureEcdhWireDomains(saltUtf8: myAppEcdhAesGcmHkdfSalt)
 }
 ```
 
-Parity against Trustbase goldens stays in `accord-labs/trustbase-swift` fixture JSON (`wireDomains` use `accord.*` strings), not the vendor-neutral `vectors/` in this repo.
+**Profile regression:** keep a parallel `identity-crypto-parity-v1` fixture in your app repo with production `wireDomains`. **Neutral conformance** stays in this repo’s `vectors/` — do not byte-copy between files.
 
-## Migrating from duplicated TrustbaseCore crypto
+## Migrating from duplicated in-app crypto
 
 1. Add the `Did` product dependency.
-2. Call `ensureTrustbaseEntitySigningRegistry()` at process startup (before identities).
-3. Replace `DIDUtils` multibase/DID formatting with `Did` (`formatEntityDidUri`, `multibaseKeyIdFromPublicKey`, `extractPublicKeyForAuth`).
-4. Route signing/ECDH through `Did.PrivateKey` / `Did.PublicKey` or thin wrappers; delete parallel `CryptoKeys` once call sites move.
-5. Un-skip cross-platform tests only after Trustbase registry + `Did` are wired (generic parity already runs in this repo).
+2. Call your `ensureAppEntitySigningRegistry()` at process startup (before identities).
+3. Replace hand-rolled multibase/DID formatting with `Did` (`formatEntityDidUri`, `multibaseKeyIdFromPublicKey`, `extractPublicKeyForAuth`).
+4. Route signing/ECDH through `Did.PrivateKey` / `Did.PublicKey` or thin wrappers; delete parallel crypto targets once call sites move.
+5. JWT (ES256K) and display nicknames: use **JS package** today (`packages/js/tests/jwt/`, `/display`); Swift ports belong here when added.
+
+## Conformance
+
+| Capability | Swift `Did` | JS `@local-hosting/did` |
+| --- | --- | --- |
+| secp256k1 sign/verify, ECDH wire | yes (`CryptoParityFixtureTests`) | yes |
+| entity-signing registry | yes | yes |
+| JWT ES256K | not yet | yes — `packages/js/tests/jwt/` |
+| Display registry | not yet | yes — `packages/js/tests/display/` |

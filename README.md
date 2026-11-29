@@ -26,6 +26,8 @@ const result = await resolver.resolve('did:user:z…')
 
 Register product-specific method names and HKDF info in your app — [entity-signing spec](docs/spec/entity-signing-method.md). **Parse ≠ verify** on auth paths ([SECURITY.md](SECURITY.md)).
 
+**Standards index:** [docs/README.md](docs/README.md) · **TS adoption:** [docs/js-consumer-adoption.md](docs/js-consumer-adoption.md) · **Swift adoption:** [docs/swift-consumer-adoption.md](docs/swift-consumer-adoption.md)
+
 ## Dev
 
 Node **≥26**. One-time on each machine (uses `packageManager` in root `package.json`):

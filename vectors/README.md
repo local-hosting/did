@@ -14,4 +14,8 @@ yarn generate:vectors
 
 Writes this file and copies to `packages/swift/Tests/DidTests/Resources/crypto-parity.vectors.json`.
 
-**Trustbase** keeps a parallel fixture at `accord-labs/trustbase-ts/packages/spec/vectors/crypto-parity.vectors.json` (same `identity-crypto-parity-v1` shape, `wireDomains` use `accord.identity.*` / `trustbase-ecdh-aesgcm-v1`). Regenerate there via `yarn tsx tooling/scripts/core/generate-crypto-parity-vectors.ts` — do not byte-copy between repos.
+## Consumer app fixtures
+
+Downstream apps may keep a **parallel** `identity-crypto-parity-v1` JSON with the **same schema** but **app-specific** `wireDomains` (HKDF info strings, ECDH salt, extra method names). Regenerate with your own generator that targets your production registry — **do not byte-copy** this neutral file. Run those tests against thin facades in the consumer repo only.
+
+Conformance for the shared library is defined solely by this repo’s `vectors/` and `packages/js/tests/parity/`. See [docs/README.md](../docs/README.md#conformance).
