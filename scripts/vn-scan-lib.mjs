@@ -98,7 +98,7 @@ export function runVendorNeutralScan(opts) {
   return hits;
 }
 
-/** Reject commit messages that name closed-host products (trustbase, accord labs, …). */
+/** Reject commit messages that name closed-host products. */
 export function vendorNeutralCommitMessageViolations(message) {
   const hits = [];
   const lines = String(message ?? '').split('\n');
