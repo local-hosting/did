@@ -4,7 +4,7 @@ Vendor-neutral DID library: **secp256k1** crypto, **did:key** / **did:jwk** / **
 
 ## Install
 
-GitHub Packages (`access: restricted`).
+GitHub Packages (`access: public`).
 
 ```bash
 yarn add @local-hosting/did
