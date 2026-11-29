@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- npmjs publish via Trusted Publishing; Socket `socket.yml` and release docs.
+- npm tarball includes repo `LICENSE` and `CHANGELOG.md` (synced at pack time).
+
 ## 0.1.2
 
 - `@local-hosting/did/testing`: `sha256Entropy`, `pregeneratePool`, `vitestWorkerNamespace`, `prewarmSigningPrincipalPool` / `SigningPrincipalPool`.
