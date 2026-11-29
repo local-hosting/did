@@ -1,4 +1,4 @@
-import { Buffer } from 'node:buffer'
+import { Buffer } from '../../platform/buffer.js'
 import { base64url } from '@scure/base'
 import type { DidMethod, DidResolutionResult } from '../../types/method.js'
 import type { JWK } from '../../types/crypto.js'

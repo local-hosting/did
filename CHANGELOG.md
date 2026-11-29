@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Restore `buffer` dependency; route runtime `Buffer` through `src/platform/buffer.ts` so published ESM bundles in Vite/browser graphs.
+
 ## 0.1.4
 
 - Drop `buffer` polyfill dependency; use Node `node:buffer` (engines ≥ 26) to shrink supply-chain surface for Socket/npm audits.
