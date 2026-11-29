@@ -40,6 +40,18 @@ yarn test    # or yarn check
 
 If `yarn` complains about Yarn 1.x, corepack is not active in that shell—re-run `corepack enable` or open a new terminal.
 
+## Dev
+
+Node **≥26**. One-time on each machine (uses `packageManager` in root `package.json`):
+
+```bash
+corepack enable
+yarn install
+yarn test    # or yarn check
+```
+
+If `yarn` complains about Yarn 1.x, corepack is not active in that shell—re-run `corepack enable` or open a new terminal.
+
 ## Git hooks
 
 Point hooks at `.githooks` after clone (`git config core.hooksPath .githooks`). The `commit-msg` hook runs `scripts/check-commit-message-vn.mjs` and rejects closed-host product names in messages. Workspace sources are scanned by `yarn check` (`check-vendor-neutral`).
