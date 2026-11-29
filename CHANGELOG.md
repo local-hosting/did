@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.10
+
+- Conformance: BIP39 mnemonic → consistent user DID (`packages/js/tests/principal/bip39-signing-principal.test.ts`).
+
+## 0.1.9
+
+- JS/Swift consumer examples: display, shared-key AES round-trip, BIP39 mnemonic load/generate, ES256K JWT.
+- Swift: `decryptWithSharedKeyToBytes` alongside string `decryptWithSharedKey`.
+
+## 0.1.8
+
+- Shared-key AES-GCM (`encryptWithSharedKey` / `decryptWithSharedKey`) on published `/crypto`.
+
 ## 0.1.7
 
 - Drop npm `buffer` dependency; portable byte helpers and `Uint8Array` throughout published `dist/`.

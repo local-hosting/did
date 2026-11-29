@@ -1,6 +1,6 @@
 {
   "name": "@local-hosting/did",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "DID Core–aligned secp256k1 methods (key, jwk, entity-signing), crypto, and JWT (ES256K)",
   "license": "MPL-2.0",
   "type": "module",
