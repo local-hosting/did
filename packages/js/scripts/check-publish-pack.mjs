@@ -26,6 +26,12 @@ const ALLOWED_ROOT = new Set([
 ])
 
 function main() {
+  const sync = spawnSync('node', ['scripts/sync-package-legal.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  })
+  if ((sync.status ?? 1) !== 0) process.exit(sync.status ?? 1)
+
   const result = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
     cwd: root,
     encoding: 'utf8',
