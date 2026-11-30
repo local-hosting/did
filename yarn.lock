@@ -231,7 +231,7 @@ __metadata:
     "@types/node": "npm:^24.10.1"
     typescript: "npm:^5.9.3"
     vite: "npm:^8.3.8"
-    vitest: "npm:^5.1.1"
+    vitest: "npm:^5.1.2"
   peerDependencies:
     "@noble/hashes": ^2.4.0
     "@scure/base": ^2.4.0
@@ -1134,7 +1134,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vitest@npm:^5.1.1":
+"vitest@npm:^5.1.2":
   version: 5.1.2
   resolution: "vitest@npm:5.1.2"
   dependencies:
