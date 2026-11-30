@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, afterEach } from 'vitest'
 import { Buffer } from 'node:buffer'
 import {
   configureEntitySigningRegistry,
-  createEntitySigningRegistry
+  createEntitySigningRegistry,
+  DEFAULT_ENTITY_SIGNING_REGISTRY
 } from '../../src/methods/entity-signing/registry.js'
 import {
   createSigningPrincipalFromSeed,
@@ -10,7 +11,11 @@ import {
 } from '../../src/principal/signing-principal.js'
 
 describe('signing principal', () => {
-  it('derives distinct DIDs per entity kind from the same seed', async () => {
+  afterEach(() => {
+    configureEntitySigningRegistry(DEFAULT_ENTITY_SIGNING_REGISTRY)
+  })
+
+  it('explicit entity kind yields distinct DIDs from the same seed (mnemonic does not encode kind)', async () => {
     configureEntitySigningRegistry(createEntitySigningRegistry({ methods: ['user', 'worker', 'agent'] }))
     const seed = Buffer.alloc(64, 9)
     const user = await createSigningPrincipalFromSeed(seed, 'user')
@@ -28,5 +33,13 @@ describe('signing principal', () => {
     const seed = Buffer.alloc(64, 3)
     const user = await createSigningPrincipalFromSeed(seed, 'user')
     expect(entitySigningDidFromPublicKey(user.publicKey, 'user')).toBe(user.did)
+  })
+
+  it('rejects unregistered entity kind', async () => {
+    configureEntitySigningRegistry(createEntitySigningRegistry({ methods: ['user'] }))
+    const seed = Buffer.alloc(64, 1)
+    await expect(createSigningPrincipalFromSeed(seed, 'locker')).rejects.toThrow(
+      /Unregistered entity signing method/
+    )
   })
 })

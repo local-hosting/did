@@ -10,7 +10,7 @@ if (!ALPHA) {
 }
 
 describe('BIP39 → signing principal', () => {
-  it('derives the same user DID on repeated loads from one mnemonic', async () => {
+  it('derives the same user DID on repeated loads when caller chooses user', async () => {
     const seed = new Uint8Array(await mnemonicToSeed(ALPHA.mnemonic, '', wordlist))
     const first = await createSigningPrincipalFromSeed(seed, 'user')
     const second = await createSigningPrincipalFromSeed(seed, 'user')
@@ -23,5 +23,14 @@ describe('BIP39 → signing principal', () => {
     const principal = await createSigningPrincipalFromSeed(seed, 'user')
     expect(principal.privateKey.toHex()).toBe(ALPHA.privateKeyHex)
     expect(principal.publicKey.toHex()).toBe(ALPHA.publicKeyHex)
+  })
+
+  it('same mnemonic yields distinct DIDs when caller chooses distinct registered kinds', async () => {
+    const seed = new Uint8Array(await mnemonicToSeed(ALPHA.mnemonic, '', wordlist))
+    const user = await createSigningPrincipalFromSeed(seed, 'user')
+    const worker = await createSigningPrincipalFromSeed(seed, 'worker')
+    expect(user.did).toBe(ALPHA.did)
+    expect(user.did).not.toBe(worker.did)
+    expect(worker.did).toMatch(/^did:worker:z/)
   })
 })

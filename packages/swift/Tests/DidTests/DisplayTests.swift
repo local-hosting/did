@@ -29,15 +29,16 @@ struct DisplayTests {
       ],
       fallback: AliasKindProfile(wordlists: lists, seedIncludesKind: false, dedupSlots: false)
     )
-    configureDisplayRegistry(registry)
-    configureEntitySigningRegistry(
-      createEntitySigningRegistry(CreateEntitySigningRegistryOptions(methods: ["user", "host"]))
-    )
-    let key = "z7r8otQSEWA8nYqq6jmDXgaVgNVfFWmLxYzg71zi99yykZkC4MncBy2"
-    let legacy = "did:key:\(key)"
-    let canonical = "did:user:\(key)"
-    let legacyAlias = try aliasFromDid(legacy, options: .init(kind: "user"))
-    let canonicalAlias = try aliasFromDid(canonical, options: .init(kind: "user"))
-    #expect(legacyAlias == canonicalAlias)
+    try WireTestScope.withDisplayRegistry(
+      registry,
+      entitySigning: CreateEntitySigningRegistryOptions(methods: ["user", "host"])
+    ) {
+      let key = "z7r8otQSEWA8nYqq6jmDXgaVgNVfFWmLxYzg71zi99yykZkC4MncBy2"
+      let legacy = "did:key:\(key)"
+      let canonical = "did:user:\(key)"
+      let legacyAlias = try aliasFromDid(legacy, options: .init(kind: "user"))
+      let canonicalAlias = try aliasFromDid(canonical, options: .init(kind: "user"))
+      #expect(legacyAlias == canonicalAlias)
+    }
   }
 }
