@@ -5,14 +5,16 @@ From **repo root**:
 ```bash
 yarn test:swift
 # or
-swift test --disable-swift-testing --package-path packages/swift
+swift test --disable-xctest --package-path packages/swift
 ```
 
 From **`packages/swift`** (this directory):
 
 ```bash
-swift test --disable-swift-testing
+swift test --disable-xctest
 ```
+
+(`swift test` alone still starts an empty XCTest harness first — there are no `XCTestCase` tests anymore.)
 
 Do not pass `--package-path packages/swift` when you are already here — that resolves to `packages/swift/packages/swift` and fails with `chdir` errors.
 
@@ -24,6 +26,4 @@ swift run --package-path ../../examples/swift/cli identity
 yarn example:swift:identity
 ```
 
-Conformance: `CryptoParityFixtureTests`, `SymmetricAeadTests`, JWT/signing tests under `Tests/DIDTests/`.
-
-Fixture: `Tests/DIDTests/Resources/crypto-parity.vectors.json` (kept in sync via `yarn generate:vectors` from repo root).
+Conformance: Swift Testing `@Suite` names align with Vitest `describe` strings under `packages/js/tests/`. Fixture: `Tests/DIDTests/Resources/crypto-parity.vectors.json` (kept in sync via `yarn generate:vectors` from repo root).
