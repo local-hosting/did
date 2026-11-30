@@ -1,39 +1,41 @@
-import XCTest
-@testable import DID
+import DID
+import Foundation
+import Testing
 
-final class SigningPrincipalTests: XCTestCase {
-  override func setUp() {
-    super.setUp()
-    configureEntitySigningRegistry(
-      createEntitySigningRegistry(
-        CreateEntitySigningRegistryOptions(methods: ["user", "worker", "agent"])
-      )
-    )
+@Suite("signing principal")
+struct SigningPrincipalTests {
+  @Test("explicit entity kind yields distinct DIDs from same seed material")
+  func explicitEntityKindYieldsDistinctDidsFromSameSeed() throws {
+    try WireTestScope.withEntitySigningRegistry(
+      CreateEntitySigningRegistryOptions(methods: ["user", "worker", "agent"])
+    ) {
+      let seed = Data(repeating: 9, count: 64)
+      let user = try createSigningPrincipalFromSeed(seed, kind: "user")
+      let worker = try createSigningPrincipalFromSeed(seed, kind: "worker")
+      let agent = try createSigningPrincipalFromSeed(seed, kind: "agent")
+      #expect(user.did.hasPrefix("did:user:z"))
+      #expect(worker.did.hasPrefix("did:worker:z"))
+      #expect(agent.did.hasPrefix("did:agent:z"))
+      #expect(user.did != worker.did)
+      #expect(Set([user.did, worker.did, agent.did]).count == 3)
+    }
   }
 
-  func testDistinctDidsPerEntityKindFromSameSeed() throws {
-    let seed = Data(repeating: 9, count: 64)
-    let user = try createSigningPrincipalFromSeed(seed, kind: "user")
-    let worker = try createSigningPrincipalFromSeed(seed, kind: "worker")
-    let agent = try createSigningPrincipalFromSeed(seed, kind: "agent")
-    XCTAssertTrue(user.did.hasPrefix("did:user:z"))
-    XCTAssertTrue(worker.did.hasPrefix("did:worker:z"))
-    XCTAssertTrue(agent.did.hasPrefix("did:agent:z"))
-    XCTAssertNotEqual(user.did, worker.did)
-    XCTAssertEqual(Set([user.did, worker.did, agent.did]).count, 3)
+  @Test("entitySigningDid matches principal")
+  func entitySigningDidMatchesPrincipal() throws {
+    try WireTestScope.withEntitySigningRegistry(CreateEntitySigningRegistryOptions(methods: ["user"])) {
+      let seed = Data(repeating: 3, count: 64)
+      let user = try createSigningPrincipalFromSeed(seed, kind: "user")
+      #expect(try entitySigningDidFromPublicKey(user.publicKey, kind: "user") == user.did)
+    }
   }
 
-  func testEntitySigningDidMatchesPrincipal() throws {
-    let seed = Data(repeating: 3, count: 64)
-    let user = try createSigningPrincipalFromSeed(seed, kind: "user")
-    XCTAssertEqual(try entitySigningDidFromPublicKey(user.publicKey, kind: "user"), user.did)
-  }
-
-  func testUnregisteredKindFails() {
-    let seed = Data(repeating: 1, count: 64)
-    XCTAssertThrowsError(try createSigningPrincipalFromSeed(seed, kind: "locker")) { error in
-      guard case SigningPrincipalError.unregisteredEntityKind = error else {
-        return XCTFail("expected unregisteredEntityKind, got \(error)")
+  @Test("unregistered kind fails")
+  func unregisteredKindFails() throws {
+    try WireTestScope.withEntitySigningRegistry(CreateEntitySigningRegistryOptions(methods: ["user"])) {
+      let seed = Data(repeating: 1, count: 64)
+      #expect(throws: SigningPrincipalError.self) {
+        try createSigningPrincipalFromSeed(seed, kind: "locker")
       }
     }
   }

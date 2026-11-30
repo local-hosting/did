@@ -1,4 +1,4 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.0
 import PackageDescription
 
 let package = Package(
@@ -18,13 +18,15 @@ let package = Package(
         .product(name: "P256K", package: "secp256k1.swift"),
         .product(name: "Bip39", package: "Bip39.swift")
       ],
-      path: "Sources/DID"
+      path: "Sources/DID",
+      swiftSettings: [.swiftLanguageMode(.v5)]
     ),
     .testTarget(
       name: "DIDTests",
       dependencies: ["DID"],
       path: "Tests/DIDTests",
-      resources: [.copy("Resources/crypto-parity.vectors.json")]
+      resources: [.copy("Resources/crypto-parity.vectors.json")],
+      swiftSettings: [.swiftLanguageMode(.v5)]
     )
   ]
 )

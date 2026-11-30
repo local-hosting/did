@@ -10,7 +10,7 @@ Branch protection on this repo requires **strict** up-to-date:
 
 | Check | Source |
 | --- | --- |
-| `check` | [`ci.yml`](../.github/workflows/ci.yml) |
+| `ci-ok` | [`ci.yml`](../.github/workflows/ci.yml) — aggregates `check` + `swift-fixtures` (path filters skip irrelevant jobs on PRs) |
 | **Socket Security: Pull Request Alerts** | Socket GitHub App (`app_id` 156372) |
 
 Socket runs on **every PR**; **Project Report** on `main` after merge is informational.

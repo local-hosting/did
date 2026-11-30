@@ -1,5 +1,6 @@
 import DID
-import XCTest
+import Foundation
+import Testing
 
 private struct JWTParityVectors: Decodable {
   let wireDomains: CryptoParityWireDomains
@@ -11,39 +12,44 @@ private struct JWTParityIdentity: Decodable {
   let did: String
 }
 
-final class JWTUtilsTests: XCTestCase {
-  func testMintAndVerifyRoundTrip() async throws {
-    let url = try XCTUnwrap(Bundle.module.url(forResource: "crypto-parity.vectors", withExtension: "json"))
+@Suite("Generic JWT Utils")
+struct JWTUtilsTests {
+  @Test("mint and verify round-trip")
+  func mintAndVerifyRoundTrip() async throws {
+    let url = try #require(Bundle.module.url(forResource: "crypto-parity.vectors", withExtension: "json"))
     let vectors = try JSONDecoder().decode(JWTParityVectors.self, from: Data(contentsOf: url))
-    configureCryptoParityWireProfile(vectors.wireDomains)
-    let row = try XCTUnwrap(vectors.identities.first)
-    let privateKey = try PrivateKey(try XCTUnwrap(Data(hexString: row.privateKeyHex)))
-    let publicKey = try privateKey.toPublicKey()
-    let jwt = try await JWTUtils.createJWT(did: row.did, privateKey: privateKey, audience: "aud-test")
-    let result = await JWTUtils.verifyJWT(jwt, publicKey: publicKey)
-    XCTAssertTrue(result.valid, result.error ?? "verify failed")
+    try await WireTestScope.withCryptoParityWireProfile(vectors.wireDomains) {
+      let row = try #require(vectors.identities.first)
+      let privateKey = try PrivateKey(try #require(Data(hexString: row.privateKeyHex)))
+      let publicKey = try privateKey.toPublicKey()
+      let jwt = try await JWTUtils.createJWT(did: row.did, privateKey: privateKey, audience: "aud-test")
+      let result = await JWTUtils.verifyJWT(jwt, publicKey: publicKey)
+      #expect(result.valid)
+    }
   }
 
-  func testMintWithAdditionalClaimsAndNoKid() async throws {
-    let url = try XCTUnwrap(Bundle.module.url(forResource: "crypto-parity.vectors", withExtension: "json"))
+  @Test("mint with additional claims and no kid")
+  func mintWithAdditionalClaimsAndNoKid() async throws {
+    let url = try #require(Bundle.module.url(forResource: "crypto-parity.vectors", withExtension: "json"))
     let vectors = try JSONDecoder().decode(JWTParityVectors.self, from: Data(contentsOf: url))
-    configureCryptoParityWireProfile(vectors.wireDomains)
-    let row = try XCTUnwrap(vectors.identities.first)
-    let privateKey = try PrivateKey(try XCTUnwrap(Data(hexString: row.privateKeyHex)))
-    let publicKey = try privateKey.toPublicKey()
-    let jwt = try await JWTUtils.createJWT(
-      did: row.did,
-      privateKey: privateKey,
-      audience: "aud-access",
-      additionalClaims: ["scopes": ["read"]],
-      includeKidInHeader: false
-    )
-    let parsed = JWTUtils.parseJWT(jwt)
-    XCTAssertTrue(parsed.valid, parsed.error ?? "parse failed")
-    XCTAssertEqual(parsed.did, row.did)
-    XCTAssertEqual(parsed.issuer, row.did)
-    XCTAssertEqual(parsed.payload?.jwtStringArray("scopes"), ["read"])
-    let verified = await JWTUtils.verifyJWT(jwt, publicKey: publicKey)
-    XCTAssertTrue(verified.valid, verified.error ?? "verify failed")
+    try await WireTestScope.withCryptoParityWireProfile(vectors.wireDomains) {
+      let row = try #require(vectors.identities.first)
+      let privateKey = try PrivateKey(try #require(Data(hexString: row.privateKeyHex)))
+      let publicKey = try privateKey.toPublicKey()
+      let jwt = try await JWTUtils.createJWT(
+        did: row.did,
+        privateKey: privateKey,
+        audience: "aud-access",
+        additionalClaims: ["scopes": ["read"]],
+        includeKidInHeader: false
+      )
+      let parsed = JWTUtils.parseJWT(jwt)
+      #expect(parsed.valid)
+      #expect(parsed.did == row.did)
+      #expect(parsed.issuer == row.did)
+      #expect(parsed.payload?["scopes"]?.asStringArray == ["read"])
+      let verified = await JWTUtils.verifyJWT(jwt, publicKey: publicKey)
+      #expect(verified.valid)
+    }
   }
 }

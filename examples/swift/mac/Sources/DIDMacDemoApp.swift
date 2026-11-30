@@ -8,35 +8,48 @@ struct DIDMacDemoApp: App {
 
   var body: some Scene {
     WindowGroup {
-      Form {
-        Section("Entity signing — DID demo") {
-          Text("@local-hosting/did · secp256k1 · ES256K JWT")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        Section("Signing principal") {
-          Text(model.didText)
-            .font(.caption.monospaced())
-            .textSelection(.enabled)
-        }
-        Section("JWT") {
-          Text(model.jwtText)
-            .font(.caption.monospaced())
-            .lineLimit(8)
-            .textSelection(.enabled)
-        }
-        Section("Status") {
-          Text(model.status)
-        }
-        Section {
-          Button("Run demo") {
-            Task { await model.runDemo() }
+      ScrollView {
+        Form {
+          Section("Consumer demo") {
+            Text("@local-hosting/did · BIP39 · display · shared-key · ES256K JWT")
+              .font(.caption)
+              .foregroundStyle(.secondary)
           }
-          .disabled(model.isRunning)
+          Section("BIP39 → DID") {
+            Text(model.bip39Text)
+              .font(.caption.monospaced())
+              .textSelection(.enabled)
+          }
+          Section("Display") {
+            LabeledContent("alias", value: model.alias)
+            LabeledContent("name", value: model.name)
+            LabeledContent("color", value: model.color)
+          }
+          Section("JWT") {
+            Text(model.jwtText)
+              .font(.caption.monospaced())
+              .lineLimit(6)
+              .textSelection(.enabled)
+          }
+          Section("Shared key") {
+            Text(model.sharedKeyText)
+              .font(.caption.monospaced())
+              .lineLimit(12)
+              .textSelection(.enabled)
+          }
+          Section("Status") {
+            Text(model.status)
+          }
+          Section {
+            Button("Run demo") {
+              Task { await model.runDemo() }
+            }
+            .disabled(model.isRunning)
+          }
         }
+        .formStyle(.grouped)
       }
-      .formStyle(.grouped)
-      .frame(minWidth: 480, minHeight: 360)
+      .frame(minWidth: 520, minHeight: 520)
       .padding()
       .onAppear {
         NSApp.setActivationPolicy(.regular)
@@ -48,8 +61,12 @@ struct DIDMacDemoApp: App {
 
 @MainActor
 final class DIDMacDemoModel: ObservableObject {
-  @Published var didText = "—"
-  @Published var jwtText = "Tap Run demo to mint and verify a JWT."
+  @Published var bip39Text = "—"
+  @Published var alias = "—"
+  @Published var name = "—"
+  @Published var color = "—"
+  @Published var jwtText = "Tap Run demo."
+  @Published var sharedKeyText = "—"
   @Published var status = "Ready"
   @Published var isRunning = false
 
@@ -57,10 +74,18 @@ final class DIDMacDemoModel: ObservableObject {
     isRunning = true
     status = "Running…"
     do {
-      let result = try await IdentityDemo.run(audience: "did-examples-browser")
-      didText = result.did
+      let result = try await ConsumerDemo.run(
+        audience: DemoConstants.audienceBrowser,
+        goldenUserDid: DemoConstants.goldenUserDid
+      )
+      try ConsumerDemo.validate(result)
+      bip39Text = ConsumerDemo.formatBip39Consistency(result, goldenDid: DemoConstants.goldenUserDid)
+      alias = result.alias
+      name = result.name
+      color = result.color
       jwtText = result.jwt
-      status = "Verify: ok (ES256K)"
+      sharedKeyText = ConsumerDemo.formatSharedKeyRoundTrip(result)
+      status = "ok — BIP39, JWT, shared-key"
     } catch {
       status = error.localizedDescription
     }

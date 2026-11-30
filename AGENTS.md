@@ -7,11 +7,12 @@ This repo is the **vendor-neutral home** for DID + secp256k1 standards used by d
 | Command | Purpose |
 | --- | --- |
 | `yarn install` | Workspace install |
-| `yarn check` | VN scan, audit, build, typecheck, exports, **full JS tests**, examples smoke |
+| `yarn check` | VN scan, audit, build, typecheck, exports, **full JS tests**, examples smoke (local; rebuilds before examples) |
+| `yarn check:ci` | Same gates as CI on Ubuntu — no duplicate build before examples smoke |
 | `yarn test` | Vitest (`packages/js`) |
 | `yarn generate:vectors` | Regenerate `vectors/` + Swift test bundle copy |
 
-Swift: `swift test --package-path packages/swift` · example compile: `yarn build:swift-examples`
+Swift (repo root): `yarn test:swift` (`swift test --disable-xctest`; Swift Testing only — no empty XCTest footer). Examples: `swift run --package-path examples/swift/cli identity` aligns with `yarn example:js:identity`. Example compile: `yarn build:swift-examples`
 
 ## Where to implement
 
