@@ -16,6 +16,14 @@ swift test --disable-swift-testing
 
 Do not pass `--package-path packages/swift` when you are already here — that resolves to `packages/swift/packages/swift` and fails with `chdir` errors.
 
+Examples from **`packages/swift`** (not repo root):
+
+```bash
+swift run --package-path ../../examples/swift/cli identity
+# or from anywhere in the repo:
+yarn example:swift:identity
+```
+
 Conformance: `CryptoParityFixtureTests`, `SymmetricAeadTests`, JWT/signing tests under `Tests/DIDTests/`.
 
 Fixture: `Tests/DIDTests/Resources/crypto-parity.vectors.json` (kept in sync via `yarn generate:vectors` from repo root).
