@@ -73,6 +73,50 @@ extension JSONValue {
     }
     return strings
   }
+
+  public var asUnixSeconds: Int? {
+    if let value = asInt { return value }
+    guard case .double(let value) = self, value.isFinite, value.rounded() == value else { return nil }
+    guard value <= Double(Int.max), value >= Double(Int.min) else { return nil }
+    return Int(value)
+  }
+
+  public func toJSONObject() -> Any {
+    switch self {
+    case .null:
+      return NSNull()
+    case .bool(let value):
+      return value
+    case .int(let value):
+      return value
+    case .double(let value):
+      return value
+    case .string(let value):
+      return value
+    case .array(let values):
+      return values.map { $0.toJSONObject() }
+    case .object(let fields):
+      return fields.mapValues { $0.toJSONObject() }
+    }
+  }
+}
+
+extension Dictionary where Key == String, Value == JSONValue {
+  public func jwtString(_ key: String) -> String? {
+    self[key]?.asString
+  }
+
+  public func jwtUnixSeconds(_ key: String) -> Int? {
+    self[key]?.asUnixSeconds
+  }
+
+  public func jwtStringArray(_ key: String) -> [String]? {
+    self[key]?.asStringArray
+  }
+
+  public func toJSONObject() -> [String: Any] {
+    mapValues { $0.toJSONObject() }
+  }
 }
 
 public func jwtJSONDictionary(from json: [String: Any]) -> [String: JSONValue]? {
