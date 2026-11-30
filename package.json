@@ -14,6 +14,8 @@
     "test": "yarn workspace @local-hosting/did test",
     "test:swift": "swift test --disable-xctest --package-path packages/swift",
     "test:examples": "yarn build && yarn workspace @local-hosting/did test tests/demo/examples-smoke.test.ts",
+    "test:examples:ci": "yarn workspace @local-hosting/did test tests/demo/examples-smoke.test.ts",
+    "check:ci": "yarn verify:toolchain && yarn workspace @local-hosting/did check && yarn test:examples:ci",
     "example:js:identity": "yarn build && node scripts/run-example.mjs examples/js/identity/run.ts",
     "example:js:browser": "yarn build && yarn workspace @local-hosting/did exec vite --config ../../examples/js/browser/vite.config.ts",
     "example:swift:identity": "bash scripts/run-swift-example.sh examples/swift/cli identity",
