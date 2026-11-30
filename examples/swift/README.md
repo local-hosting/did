@@ -7,7 +7,7 @@ Runnable tutorials for **`packages/swift`** — parallel to [`../js/`](../js/REA
 | **CLI identity** | [`cli/`](cli/) | `examples/js/identity/run.ts` | `swift run --package-path examples/swift/cli identity` |
 | **macOS UI** | [`mac/`](mac/) | `examples/js/browser/` | `swift run --package-path examples/swift/mac` |
 
-Cross-platform contract: same flow — random 32-byte seed → `did:user` → ES256K JWT mint + verify.
+Cross-platform contract: same as JS **`runConsumerDemo`** — BIP39 `alpha` mnemonic → consistent `did:user` → display (alias/name/color) → shared-key AES round-trip → ES256K JWT verify.
 
 ```bash
 # from repo root

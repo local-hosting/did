@@ -12,6 +12,7 @@
     "build": "yarn workspace @local-hosting/did build",
     "typecheck": "yarn workspace @local-hosting/did typecheck",
     "test": "yarn workspace @local-hosting/did test",
+    "test:swift": "swift test --disable-swift-testing --package-path packages/swift",
     "test:examples": "yarn build && yarn workspace @local-hosting/did test tests/demo/examples-smoke.test.ts",
     "example:js:identity": "yarn build && node scripts/run-example.mjs examples/js/identity/run.ts",
     "example:js:browser": "yarn build && yarn workspace @local-hosting/did exec vite --config ../../examples/js/browser/vite.config.ts",

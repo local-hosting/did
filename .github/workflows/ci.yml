@@ -27,6 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Swift fixture smoke
-        run: swift test --package-path packages/swift
+        run: swift test --disable-swift-testing --package-path packages/swift
+      - name: Swift consumer example CLI
+        run: swift run --package-path examples/swift/cli identity
       - name: Swift examples compile
         run: bash scripts/build-swift-examples.sh

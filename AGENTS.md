@@ -11,7 +11,7 @@ This repo is the **vendor-neutral home** for DID + secp256k1 standards used by d
 | `yarn test` | Vitest (`packages/js`) |
 | `yarn generate:vectors` | Regenerate `vectors/` + Swift test bundle copy |
 
-Swift: `swift test --package-path packages/swift` · example compile: `yarn build:swift-examples`
+Swift (repo root): `yarn test:swift` (XCTest only; `--disable-swift-testing`). Examples: `swift run --package-path examples/swift/cli identity` aligns with `yarn example:js:identity`. Example compile: `yarn build:swift-examples`
 
 ## Where to implement
 

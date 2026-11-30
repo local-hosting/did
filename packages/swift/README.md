@@ -1,8 +1,20 @@
 SPM package — `@local-hosting/did` Swift mirror (crypto + entity-signing; parity against repo `vectors/`).
 
+From **repo root**:
+
 ```bash
-swift test --package-path packages/swift
+yarn test:swift
+# or
+swift test --disable-swift-testing --package-path packages/swift
 ```
+
+From **`packages/swift`** (this directory):
+
+```bash
+swift test --disable-swift-testing
+```
+
+Do not pass `--package-path packages/swift` when you are already here — that resolves to `packages/swift/packages/swift` and fails with `chdir` errors.
 
 Conformance: `CryptoParityFixtureTests`, `SymmetricAeadTests`, JWT/signing tests under `Tests/DIDTests/`.
 
