@@ -1,37 +1,7 @@
 import Foundation
 
-public struct JWTVerificationResult: Sendable {
-  public var valid: Bool
-  public var payload: [String: Any]?
-  public var error: String?
-  public var did: String?
-
-  public init(valid: Bool, payload: [String: Any]? = nil, error: String? = nil, did: String? = nil) {
-    self.valid = valid
-    self.payload = payload
-    self.error = error
-    self.did = did
-  }
-}
-
 public enum JWTUtils {
   public static let defaultJWTRefreshLeadSeconds: TimeInterval = 1800
-
-  private static func base64UrlEncode(_ data: Data) -> String {
-    data.base64EncodedString()
-      .replacingOccurrences(of: "+", with: "-")
-      .replacingOccurrences(of: "/", with: "_")
-      .replacingOccurrences(of: "=", with: "")
-  }
-
-  private static func base64UrlDecode(_ string: String) -> Data? {
-    var base64 = string
-      .replacingOccurrences(of: "-", with: "+")
-      .replacingOccurrences(of: "_", with: "/")
-    let remainder = base64.count % 4
-    if remainder > 0 { base64 += String(repeating: "=", count: 4 - remainder) }
-    return Data(base64Encoded: base64)
-  }
 
   public static func jwtExpirationDate(_ jwt: String) -> Date? {
     guard let exp = jwtExpirationUnix(jwt) else { return nil }
@@ -42,8 +12,9 @@ public enum JWTUtils {
     let parts = jwt.split(separator: ".", omittingEmptySubsequences: false)
     guard parts.count == 3,
           let payloadData = base64UrlDecode(String(parts[1])),
-          let payload = try? JSONSerialization.jsonObject(with: payloadData) as? [String: Any],
-          let exp = payload["exp"] as? Int,
+          let raw = try? JSONSerialization.jsonObject(with: payloadData) as? [String: Any],
+          let payload = jwtClaimsFromJSONObject(raw),
+          let exp = payload.jwtInt("exp"),
           exp > 0
     else { return nil }
     return exp
@@ -149,7 +120,7 @@ public enum JWTUtils {
     )
 
     guard let headerData = try? JSONSerialization.data(withJSONObject: header),
-          let payloadData = try? JSONSerialization.data(withJSONObject: payload)
+          let payloadData = try? JSONSerialization.data(withJSONObject: payload.toJSONObject())
     else { throw JWTError.encodeFailed }
 
     let headerB64 = base64UrlEncode(headerData)
@@ -161,6 +132,27 @@ public enum JWTUtils {
     return "\(unsigned).\(base64UrlEncode(sig))"
   }
 
+  /// Typed extra claims (`JwtJSONValue`); merged like `createJWT` `additionalClaims`.
+  public static func createJWT(
+    did: String,
+    privateKey: PrivateKey,
+    audience: String,
+    issuer: String? = nil,
+    expiresIn: TimeInterval = 3600,
+    additionalClaimsJson claims: [String: JwtJSONValue],
+    includeKidInHeader: Bool = true
+  ) async throws -> String {
+    try await createJWT(
+      did: did,
+      privateKey: privateKey,
+      audience: audience,
+      issuer: issuer,
+      expiresIn: expiresIn,
+      additionalClaims: claims.mapValues { $0.toJSONObject() },
+      includeKidInHeader: includeKidInHeader
+    )
+  }
+
   /// Decode payload and run shape checks (no signature verification).
   public static func parseJWT(_ jwt: String) -> JWTVerificationResult {
     let parts = jwt.split(separator: ".", omittingEmptySubsequences: false)
@@ -170,17 +162,25 @@ public enum JWTUtils {
     let headerB64 = String(parts[0])
     let payloadB64 = String(parts[1])
     guard let headerData = base64UrlDecode(headerB64),
-          let header = try? JSONSerialization.jsonObject(with: headerData) as? [String: Any],
+          let headerRaw = try? JSONSerialization.jsonObject(with: headerData) as? [String: Any],
+          let header = jwtHeaderFromJSONObject(headerRaw),
           let payloadData = base64UrlDecode(payloadB64),
-          let payload = try? JSONSerialization.jsonObject(with: payloadData) as? [String: Any]
+          let payloadRaw = try? JSONSerialization.jsonObject(with: payloadData) as? [String: Any],
+          let payload = jwtClaimsFromJSONObject(payloadRaw)
     else {
       return JWTVerificationResult(valid: false, error: "Invalid JWT header or payload")
     }
     if let shape = validateJwtWireShape(header: header, payload: payload) {
       return shape
     }
-    let did = (payload["did"] as? String) ?? (payload["sub"] as? String)
-    return JWTVerificationResult(valid: true, payload: payload, did: did)
+    let signatureB64 = String(parts[2])
+    return JWTVerificationResult(
+      valid: true,
+      payload: payload,
+      issuer: payload.jwtString("iss"),
+      header: header,
+      signature: signatureB64
+    )
   }
 
   private static func buildJwtPayload(
@@ -189,12 +189,15 @@ public enum JWTUtils {
     audience: String,
     expiresIn: TimeInterval,
     additionalClaims: [String: Any]
-  ) -> [String: Any] {
+  ) -> [String: JwtJSONValue] {
     let now = Int(Date().timeIntervalSince1970)
     let exp = now + Int(expiresIn)
-    var claims = additionalClaims
-    for key in ["iss", "sub", "aud", "iat", "exp", "jti", "did"] {
-      claims.removeValue(forKey: key)
+    var claims: [String: JwtJSONValue] = [:]
+    for (key, value) in additionalClaims {
+      guard !["iss", "sub", "aud", "iat", "exp", "jti", "did"].contains(key),
+            let json = JwtJSONValue(any: value)
+      else { continue }
+      claims[key] = json
     }
     let jti: String
     if let provided = additionalClaims["jti"] as? String, !provided.isEmpty {
@@ -202,13 +205,13 @@ public enum JWTUtils {
     } else {
       jti = UUID().uuidString
     }
-    claims["iss"] = iss
-    claims["sub"] = did
-    claims["aud"] = audience
-    claims["iat"] = now
-    claims["exp"] = exp
-    claims["jti"] = jti
-    claims["did"] = did
+    claims["iss"] = .string(iss)
+    claims["sub"] = .string(did)
+    claims["aud"] = .string(audience)
+    claims["iat"] = .number(Double(now))
+    claims["exp"] = .number(Double(exp))
+    claims["jti"] = .string(jti)
+    claims["did"] = .string(did)
     return claims
   }
 
@@ -221,9 +224,11 @@ public enum JWTUtils {
     let payloadB64 = String(parts[1])
     let signatureB64 = String(parts[2])
     guard let headerData = base64UrlDecode(headerB64),
-          let header = try? JSONSerialization.jsonObject(with: headerData) as? [String: Any],
+          let headerRaw = try? JSONSerialization.jsonObject(with: headerData) as? [String: Any],
+          let header = jwtHeaderFromJSONObject(headerRaw),
           let payloadData = base64UrlDecode(payloadB64),
-          let payload = try? JSONSerialization.jsonObject(with: payloadData) as? [String: Any]
+          let payloadRaw = try? JSONSerialization.jsonObject(with: payloadData) as? [String: Any],
+          let payload = jwtClaimsFromJSONObject(payloadRaw)
     else {
       return JWTVerificationResult(valid: false, error: "Invalid JWT header or payload")
     }
@@ -238,62 +243,108 @@ public enum JWTUtils {
     }
     let sigHex = signature.map { String(format: "%02hhx", $0) }.joined()
     let ok = await publicKey.verifyMessage(signatureHex: sigHex, message: unsignedData)
-    return JWTVerificationResult(valid: ok, payload: ok ? payload : nil, error: ok ? nil : "Invalid JWT signature")
+    if ok {
+      return JWTVerificationResult(
+        valid: true,
+        payload: payload,
+        issuer: payload.jwtString("iss"),
+        header: header,
+        signature: signatureB64
+      )
+    }
+    return JWTVerificationResult(valid: false, error: "Invalid JWT signature")
   }
 
   private static func validateJwtWireShape(
-    header: [String: Any],
-    payload: [String: Any]
+    header: [String: JwtJSONValue],
+    payload: [String: JwtJSONValue]
   ) -> JWTVerificationResult? {
-    guard let alg = header["alg"] as? String, alg == "ES256K" else {
-      return JWTVerificationResult(valid: false, error: "Unsupported algorithm. Only ES256K is supported")
+    let alg = header.jwtString("alg") ?? "undefined"
+    guard alg == "ES256K" else {
+      return JWTVerificationResult(
+        valid: false,
+        error: "Unsupported algorithm: \(alg). Only ES256K is supported"
+      )
     }
-    if let typ = header["typ"] as? String, typ != "JWT" {
-      return JWTVerificationResult(valid: false, error: "Unsupported JWT typ. Expected JWT or omit typ")
+    if let typ = header.jwtString("typ"), typ != "JWT" {
+      return JWTVerificationResult(
+        valid: false,
+        error: "Unsupported JWT typ: \(typ). Expected JWT or omit typ"
+      )
     }
-    guard let sub = payload["sub"] as? String, !sub.isEmpty else {
+    guard let sub = payload.jwtString("sub"), !sub.isEmpty else {
       return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string sub")
     }
-    guard let aud = payload["aud"] as? String, !aud.isEmpty else {
+    guard let aud = payload.jwtString("aud"), !aud.isEmpty else {
       return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string aud")
     }
-    guard let exp = payload["exp"] as? Int, exp > 0 else {
+    guard let exp = payload.jwtInt("exp"), exp > 0 else {
       return JWTVerificationResult(valid: false, error: "JWT payload must include a numeric exp (Unix seconds)")
     }
-    guard let iss = payload["iss"] as? String, !iss.isEmpty else {
+    guard let iss = payload.jwtString("iss"), !iss.isEmpty else {
       return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string iss")
     }
     if iss != sub {
       return JWTVerificationResult(valid: false, error: "JWT iss must equal sub")
     }
-    guard let jti = payload["jti"] as? String, !jti.isEmpty else {
+    guard let jti = payload.jwtString("jti"), !jti.isEmpty else {
       return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string jti")
     }
     if iss.count < 3 || iss.count > 500 {
-      return JWTVerificationResult(valid: false, error: "Invalid issuer length. Expected between 3-500 characters")
+      return JWTVerificationResult(
+        valid: false,
+        error: "Invalid issuer length: \(iss.count). Expected between 3-500 characters"
+      )
     }
-    if let kid = header["kid"] as? String {
-      if kid.isEmpty {
-        return JWTVerificationResult(valid: false, error: "JWT header kid must be non-empty when present")
+    if header["kid"] != nil {
+      guard let kid = header.jwtString("kid"), !kid.isEmpty else {
+        return JWTVerificationResult(valid: false, error: "Invalid JWT header: kid must be a non-empty string")
       }
       let expectedKid = "\(iss)\(didJwtKeyFragment)"
       if kid != expectedKid {
-        return JWTVerificationResult(valid: false, error: "JWT header kid does not reference issuer DID")
+        return JWTVerificationResult(
+          valid: false,
+          error:
+            "JWT header kid (\(kid)) must equal issuer DID with \(didJwtKeyFragment) (\(expectedKid))"
+        )
       }
+    }
+    return validateJwtExpiryAndIat(payload)
+  }
+
+  private static func validateJwtExpiryAndIat(_ payload: [String: JwtJSONValue]) -> JWTVerificationResult? {
+    guard let exp = payload.jwtInt("exp") else {
+      return JWTVerificationResult(valid: false, error: "JWT payload must include a numeric exp (Unix seconds)")
     }
     let now = Int(Date().timeIntervalSince1970)
     if exp < now {
-      return JWTVerificationResult(valid: false, error: "Token expired")
+      return JWTVerificationResult(valid: false, error: "JWT has expired")
     }
-    guard let iat = payload["iat"] as? Int else {
+    if payload["iat"] != nil {
+      guard let iat = payload.jwtInt("iat") else {
+        return JWTVerificationResult(valid: false, error: "JWT payload iat must be a finite number when present")
+      }
+      if iat > now + 60 {
+        return JWTVerificationResult(valid: false, error: "JWT issued in the future")
+      }
+    }
+    if payload["nbf"] != nil {
+      guard let nbf = payload.jwtInt("nbf") else {
+        return JWTVerificationResult(valid: false, error: "JWT payload nbf must be a finite number when present")
+      }
+      if nbf > now + 60 {
+        return JWTVerificationResult(valid: false, error: "JWT is not yet valid (nbf is in the future)")
+      }
+    }
+    guard let iat = payload.jwtInt("iat") else {
       return JWTVerificationResult(valid: false, error: "JWT payload must include a numeric iat (Unix seconds)")
-    }
-    if iat > now + 60 {
-      return JWTVerificationResult(valid: false, error: "JWT issued in the future")
     }
     let maxLifetimeSec = 60 * 60 * 24 * 30
     if exp - iat > maxLifetimeSec {
-      return JWTVerificationResult(valid: false, error: "JWT lifetime (exp - iat) exceeds maximum")
+      return JWTVerificationResult(
+        valid: false,
+        error: "JWT lifetime (exp - iat) exceeds \(maxLifetimeSec) seconds"
+      )
     }
     return nil
   }

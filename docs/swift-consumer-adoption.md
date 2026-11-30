@@ -63,5 +63,5 @@ Library sources live under `Sources/DID/`, with subfolders aligned to JS `src/` 
 | --- | --- | --- |
 | secp256k1 sign/verify, ECDH wire | yes (`CryptoParityFixtureTests`) | yes |
 | entity-signing registry | yes | yes |
-| JWT ES256K | yes (`JWTUtilsTests`) | yes — `packages/js/tests/jwt/` |
+| JWT ES256K | yes (`JWTUtilsTests`; claims as `JwtJSONValue`, result fields match JS) | yes — `packages/js/tests/jwt/` |
 | Display registry | yes (`DisplayTests`) | yes — `packages/js/tests/display/` |

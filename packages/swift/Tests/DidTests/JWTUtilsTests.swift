@@ -41,8 +41,8 @@ final class JWTUtilsTests: XCTestCase {
     let parsed = JWTUtils.parseJWT(jwt)
     XCTAssertTrue(parsed.valid, parsed.error ?? "parse failed")
     XCTAssertEqual(parsed.did, row.did)
-    let scopes = parsed.payload?["scopes"] as? [String]
-    XCTAssertEqual(scopes, ["read"])
+    XCTAssertEqual(parsed.issuer, row.did)
+    XCTAssertEqual(parsed.payload?.jwtStringArray("scopes"), ["read"])
     let verified = await JWTUtils.verifyJWT(jwt, publicKey: publicKey)
     XCTAssertTrue(verified.valid, verified.error ?? "verify failed")
   }
