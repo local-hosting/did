@@ -110,11 +110,6 @@
     "@scure/base": "2.4.0",
     "@scure/bip39": "2.4.0"
   },
-  "peerDependencies": {
-    "@noble/hashes": "^2.4.0",
-    "@scure/base": "^2.4.0",
-    "@scure/bip39": "^2.4.0"
-  },
   "devDependencies": {
     "@noble/hashes": "2.4.0",
     "@scure/base": "2.4.0",
