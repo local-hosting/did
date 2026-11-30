@@ -59,11 +59,18 @@ private struct EncryptRow: Decodable {
 struct CryptoParityFixtureTests {
   private let vectors: CryptoParityVectors
 
+  private func withWire<R>(_ body: () throws -> R) rethrows -> R {
+    try WireTestScope.withCryptoParityWireProfile(vectors.wireDomains, body)
+  }
+
+  private func withWire<R>(_ body: () async throws -> R) async rethrows -> R {
+    try await WireTestScope.withCryptoParityWireProfile(vectors.wireDomains, body)
+  }
+
   init() throws {
     let url = try #require(Bundle.module.url(forResource: "crypto-parity.vectors", withExtension: "json"))
     let data = try Data(contentsOf: url)
     vectors = try JSONDecoder().decode(CryptoParityVectors.self, from: data)
-    configureCryptoParityWireProfile(vectors.wireDomains)
   }
 
   @Test("fixture loads with expected schema")
@@ -76,8 +83,9 @@ struct CryptoParityFixtureTests {
 
   @Test("mnemonic identities match golden")
   func mnemonicIdentitiesMatchGolden() async throws {
-    let hkdf = SigningKeyHkdfOptions(salt: signingKeyHkdfSaltFromParityVectors(vectors.wireDomains))
-    for row in vectors.identities {
+    try await withWire {
+      let hkdf = SigningKeyHkdfOptions(salt: signingKeyHkdfSaltFromParityVectors(vectors.wireDomains))
+      for row in vectors.identities {
       let seed = try mnemonicToSeed(row.mnemonic)
       let privateData = try deriveSigningPrivateKeyFromSeed(seed, entityKind: "user", hkdfOptions: hkdf)
       let privateKey = try PrivateKey(privateData)
@@ -89,60 +97,70 @@ struct CryptoParityFixtureTests {
       let extracted = tryExtractSigningPublicKeyHex(row.did)
       #expect(extracted != nil, "\(row.id)")
       #expect(extracted == row.publicKeyCompressedHex, "\(row.id)")
+      }
     }
   }
 
   @Test("deterministic sign matches golden")
   func deterministicSignMatchesGolden() async throws {
-    let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
+    try await withWire {
+      let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
     for row in vectors.sign {
       let identity = try #require(byId[row.identityId])
       let pk = try PrivateKey(try #require(Data(hexString: identity.privateKeyHex)))
       let msg = try #require(Data(hexString: row.messageUtf8Hex))
       let sig = try await pk.signMessage(msg)
       #expect(sig == row.signatureHex, "\(row.id)")
+      }
     }
   }
 
   @Test("verify happy paths")
   func verifyHappy() async throws {
-    let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
+    try await withWire {
+      let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
     for row in vectors.verifyHappy {
       let identity = try #require(byId[row.identityId])
       let pub = try PublicKey(try #require(Data(hexString: identity.publicKeyHex)))
       let msg = try #require(Data(hexString: row.messageUtf8Hex))
       let ok = await pub.verifyMessage(signatureHex: row.signatureHex, message: msg)
       #expect(ok, "\(row.id)")
+      }
     }
   }
 
   @Test("verify reject paths")
   func verifyReject() async throws {
-    let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
+    try await withWire {
+      let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
     for row in vectors.verifyReject {
       let identity = try #require(byId[row.identityId])
       let pub = try PublicKey(try #require(Data(hexString: identity.publicKeyHex)))
       let msg = try #require(Data(hexString: row.messageUtf8Hex))
       let ok = await pub.verifyMessage(signatureHex: row.signatureHex, message: msg)
       #expect(!ok, "\(row.id) (\(row.reason ?? ""))")
+      }
     }
   }
 
   @Test("encrypt decrypt round-trip")
   func encryptDecryptRoundTrip() async throws {
-    let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
+    try await withWire {
+      let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
     for row in vectors.encrypt {
       let recipient = try #require(byId[row.recipientIdentityId])
       let priv = try PrivateKey(try #require(Data(hexString: recipient.privateKeyHex)))
       let plain = try #require(Data(hexString: row.plaintextUtf8Hex)).utf8String
       let decrypted = try await priv.decrypt(row.wireBase64)
       #expect(decrypted == plain, "\(row.id)")
+      }
     }
   }
 
   @Test("encrypt wire matches golden")
   func encryptWireMatchesGolden() throws {
-    let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
+    try withWire {
+      let byId = Dictionary(uniqueKeysWithValues: vectors.identities.map { ($0.id, $0) })
     for row in vectors.encrypt {
       let recipient = try #require(byId[row.recipientIdentityId])
       let recipientPub = try PublicKey(try #require(Data(hexString: recipient.publicKeyHex)))
@@ -156,12 +174,14 @@ struct CryptoParityFixtureTests {
         nonce: nonce
       )
       #expect(wire == row.wireBase64, "\(row.id)")
+      }
     }
   }
 
   @Test("DID parse rows")
-  func didParseRows() {
-    for row in vectors.didParse {
+  func didParseRows() throws {
+    try withWire {
+      for row in vectors.didParse {
       let hex = tryExtractSigningPublicKeyHex(row.did)
       if row.expect == "ok" {
         #expect(hex != nil, "\(row.id)")
@@ -169,16 +189,19 @@ struct CryptoParityFixtureTests {
       } else {
         #expect(hex == nil, "\(row.id)")
       }
+      }
     }
   }
 
   @Test("deriveSigningPrivateKey uses fixture salt")
   func deriveSigningPrivateKeyUsesFixtureSalt() throws {
-    let row = vectors.identities[0]
-    let seed = try mnemonicToSeed(row.mnemonic)
-    let hkdf = SigningKeyHkdfOptions(salt: signingKeyHkdfSaltFromParityVectors(vectors.wireDomains))
-    let derived = try deriveSigningPrivateKeyFromSeed(seed, entityKind: "user", hkdfOptions: hkdf)
-    #expect(derived.hexString == row.privateKeyHex)
+    try withWire {
+      let row = vectors.identities[0]
+      let seed = try mnemonicToSeed(row.mnemonic)
+      let hkdf = SigningKeyHkdfOptions(salt: signingKeyHkdfSaltFromParityVectors(vectors.wireDomains))
+      let derived = try deriveSigningPrivateKeyFromSeed(seed, entityKind: "user", hkdfOptions: hkdf)
+      #expect(derived.hexString == row.privateKeyHex)
+    }
   }
 }
 
