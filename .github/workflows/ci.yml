@@ -3,28 +3,116 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   TOOLCHAIN_NODE: "26"
   TOOLCHAIN_YARN: "4.18.1"
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      js: ${{ steps.filter.outputs.js }}
+      swift: ${{ steps.filter.outputs.swift }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            js:
+              - '.github/workflows/ci.yml'
+              - 'packages/js/**'
+              - 'scripts/**'
+              - 'examples/js/**'
+              - 'vectors/**'
+              - 'package.json'
+              - 'yarn.lock'
+              - '.yarnrc.yml'
+            swift:
+              - '.github/workflows/ci.yml'
+              - 'packages/swift/**'
+              - 'examples/swift/**'
+              - 'scripts/build-swift-examples.sh'
+              - 'scripts/run-swift-example.sh'
+              - 'vectors/**'
+
   check:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.js == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: corepack enable && corepack prepare yarn@${{ env.TOOLCHAIN_YARN }} --activate
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.TOOLCHAIN_NODE }}
-      - run: corepack enable && corepack prepare yarn@${{ env.TOOLCHAIN_YARN }} --activate
+          cache: yarn
       - run: yarn install --immutable
-      - run: yarn check
+      - run: yarn check:ci
 
   swift-fixtures:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.swift == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            packages/swift/.build
+            examples/swift/cli/.build
+            examples/swift/mac/.build
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-spm-${{ hashFiles('packages/swift/Package.swift', 'packages/swift/Package.resolved', 'examples/swift/cli/Package.swift', 'examples/swift/cli/Package.resolved', 'examples/swift/mac/Package.swift', 'examples/swift/mac/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
       - name: Swift fixture smoke
-        run: swift test --package-path packages/swift
+        run: swift test --disable-xctest --package-path packages/swift
+      - name: Swift consumer example CLI
+        run: swift run --package-path examples/swift/cli identity
+      - name: Swift examples compile (CLI)
+        run: swift build --package-path examples/swift/cli
+      - name: Swift examples compile (macOS demo)
+        if: github.event_name == 'push'
+        run: swift build --package-path examples/swift/mac
+
+  ci-ok:
+    needs: [changes, check, swift-fixtures]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate required jobs
+        env:
+          EVENT: ${{ github.event_name }}
+          JS: ${{ needs.changes.outputs.js }}
+          SWIFT: ${{ needs.changes.outputs.swift }}
+          CHECK: ${{ needs.check.result }}
+          SWIFT_JOB: ${{ needs.swift-fixtures.result }}
+        run: |
+          set -euo pipefail
+          require() {
+            local name="$1" result="$2"
+            if [[ "$result" != "success" ]]; then
+              echo "$name: $result"
+              exit 1
+            fi
+          }
+          if [[ "$EVENT" == "push" ]]; then
+            require check "$CHECK"
+            require swift-fixtures "$SWIFT_JOB"
+            exit 0
+          fi
+          if [[ "$JS" == "true" ]]; then
+            require check "$CHECK"
+          fi
+          if [[ "$SWIFT" == "true" ]]; then
+            require swift-fixtures "$SWIFT_JOB"
+          fi

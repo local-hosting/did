@@ -50,7 +50,7 @@ public func ensureAppEntitySigningRegistry() {
 1. Add the `Did` product dependency.
 2. Call your `ensureAppEntitySigningRegistry()` at process startup (before identities).
 3. Replace hand-rolled multibase/DID formatting with `Did` (`formatEntityDidUri`, `multibaseKeyIdFromPublicKey`, `extractPublicKeyForAuth`).
-4. Route signing/ECDH through `Did.PrivateKey` / `Did.PublicKey` or thin wrappers; delete parallel crypto targets once call sites move.
+4. Route signing/ECDH through `DID.PrivateKey` / `DID.PublicKey` (`encrypt`, `decrypt`, `encryptForRecipient`) or thin wrappers; delete parallel crypto targets once call sites move.
 5. JWT (ES256K) and display nicknames: `DID` (`jwt/`, `display/` sources — same behavior as JS exports).
 
 ## Source layout

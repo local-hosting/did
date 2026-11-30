@@ -31,4 +31,5 @@ jobs:
       - run: yarn install --immutable
       - run: yarn check
       - name: Publish to npmjs.com
+        # Idempotent: skips when version exists; safe after manual dispatch + tag for same semver.
         run: bash scripts/publish-npmjs.sh

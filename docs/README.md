@@ -16,13 +16,14 @@ Vendor-neutral decentralized identity for **secp256k1**: DID methods, resolution
 | --- | --- |
 | TypeScript / Node | [js-consumer-adoption.md](js-consumer-adoption.md) |
 | Swift (SPM) | [swift-consumer-adoption.md](swift-consumer-adoption.md) |
+| Runnable demos | [examples.md](examples.md) |
 
 ## Package map (`packages/js` exports)
 
 | Export | Role |
 | --- | --- |
 | `@local-hosting/did` | Types, errors |
-| `/crypto` | Keys, ECDH wire, HKDF seed → signing key, multicodec |
+| `/crypto` | Keys, ECDH wire, shared-key AES-GCM, HKDF seed → signing key, multicodec |
 | `/parse` | DID URI parse |
 | `/resolve` | DID Core–shaped resolution; `extractPublicKeyForAuth` |
 | `/methods/key` | `did:key` |
@@ -50,7 +51,7 @@ Tests: `Tests/DIDTests/` (SPM convention, parallel to `packages/js/tests/`).
 
 ## Conformance
 
-**Release gate for this repo:** `yarn check` at the root (build, typecheck, vendor-neutral scan, Vitest under `packages/js/tests`).
+**Release gate for this repo:** `yarn check` at the root (build, typecheck, vendor-neutral scan, Vitest under `packages/js/tests`, examples smoke).
 
 | Suite | Location | What it proves |
 | --- | --- | --- |

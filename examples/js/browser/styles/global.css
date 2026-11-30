@@ -1,0 +1,140 @@
+/* Global styles — browser demo */
+
+body {
+  font-family: monospace;
+  margin: 20px;
+  background: white;
+  color: black;
+  line-height: 1.4;
+  font-size: 13px;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 12px 0;
+  font-weight: 600;
+  color: #333;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+.subtitle {
+  font-size: 1rem;
+  margin: 0 0 24px 0;
+  color: #666;
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.card {
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #ffffff;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.card h3 {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.did-line {
+  word-break: break-all;
+  color: #333;
+}
+
+pre.output {
+  margin: 12px 0 0;
+  padding: 12px;
+  background: #f8f8f8;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+
+.status-ok {
+  color: #0a7a0a;
+}
+
+.status-err {
+  color: #b00020;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.field-label {
+  color: #666;
+  font-size: 12px;
+}
+
+.mono {
+  font-family: inherit;
+  word-break: break-word;
+}
+
+.color-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.color-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hint {
+  color: #666;
+  font-size: 12px;
+  margin: 0 0 8px 0;
+}
+
+.mnemonic-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  resize: vertical;
+}

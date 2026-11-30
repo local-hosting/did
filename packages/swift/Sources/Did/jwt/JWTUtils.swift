@@ -2,11 +2,11 @@ import Foundation
 
 public struct JWTVerificationResult: Sendable {
   public var valid: Bool
-  public var payload: [String: Any]?
+  public var payload: [String: JSONValue]?
   public var error: String?
   public var did: String?
 
-  public init(valid: Bool, payload: [String: Any]? = nil, error: String? = nil, did: String? = nil) {
+  public init(valid: Bool, payload: [String: JSONValue]? = nil, error: String? = nil, did: String? = nil) {
     self.valid = valid
     self.payload = payload
     self.error = error
@@ -180,7 +180,10 @@ public enum JWTUtils {
       return shape
     }
     let did = (payload["did"] as? String) ?? (payload["sub"] as? String)
-    return JWTVerificationResult(valid: true, payload: payload, did: did)
+    guard let payloadJSON = jwtJSONDictionary(from: payload) else {
+      return JWTVerificationResult(valid: false, error: "Invalid JWT payload encoding")
+    }
+    return JWTVerificationResult(valid: true, payload: payloadJSON, did: did)
   }
 
   private static func buildJwtPayload(
@@ -238,7 +241,12 @@ public enum JWTUtils {
     }
     let sigHex = signature.map { String(format: "%02hhx", $0) }.joined()
     let ok = await publicKey.verifyMessage(signatureHex: sigHex, message: unsignedData)
-    return JWTVerificationResult(valid: ok, payload: ok ? payload : nil, error: ok ? nil : "Invalid JWT signature")
+    let payloadJSON = ok ? jwtJSONDictionary(from: payload) : nil
+    return JWTVerificationResult(
+      valid: ok,
+      payload: payloadJSON,
+      error: ok ? nil : "Invalid JWT signature"
+    )
   }
 
   private static func validateJwtWireShape(
