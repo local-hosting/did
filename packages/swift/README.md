@@ -26,4 +26,6 @@ swift run --package-path ../../examples/swift/cli identity
 yarn example:swift:identity
 ```
 
+JWT verify/parse returns `JWTVerificationResult` with Sendable `JSONValue` claims — same fields as JS (`issuer`, `header`, `signature`, `payload`). Use `payload?.toJSONObject()` at app boundaries if you need `[String: Any]`.
+
 Conformance: Swift Testing `@Suite` names align with Vitest `describe` strings under `packages/js/tests/`. Fixture: `Tests/DIDTests/Resources/crypto-parity.vectors.json` (kept in sync via `yarn generate:vectors` from repo root).

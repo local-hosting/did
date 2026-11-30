@@ -46,6 +46,7 @@ struct JWTUtilsTests {
       let parsed = JWTUtils.parseJWT(jwt)
       #expect(parsed.valid)
       #expect(parsed.did == row.did)
+      #expect(parsed.issuer == row.did)
       #expect(parsed.payload?["scopes"]?.asStringArray == ["read"])
       let verified = await JWTUtils.verifyJWT(jwt, publicKey: publicKey)
       #expect(verified.valid)
