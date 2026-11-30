@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11
+
+- Swift JWT: Sendable `JSONValue` claims; `JWTVerificationResult` matches JS (`issuer`, `header`, `signature`).
+
 ## 0.1.10
 
 - Conformance: BIP39 mnemonic → consistent user DID (`packages/js/tests/principal/bip39-signing-principal.test.ts`).
