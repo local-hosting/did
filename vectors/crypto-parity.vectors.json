@@ -272,7 +272,7 @@
       "plaintextUtf8Hex": "",
       "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "nonceHex": "000102030405060708090a0b",
-      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC6hjEXeRhtB3UzkoOHtQfq8="
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKCwLGRwSb4dCzjA9FuxEpX3g="
     },
     {
       "id": "encrypt-alpha-to-beta-ascii-short",
@@ -282,7 +282,7 @@
       "plaintextUtf8Hex": "6869",
       "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "nonceHex": "000102030405060708090a0b",
-      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC3+67ED/sJO+AgvwY+mNsEF7Qw=="
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKCyj0tMgfIfAXYrkQarw73dBOrw=="
     },
     {
       "id": "encrypt-alpha-to-beta-utf8-multibyte",
@@ -292,7 +292,7 @@
       "plaintextUtf8Hex": "636166c3a920e29895206e61c3af7665",
       "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "nonceHex": "000102030405060708090a0b",
-      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC3Syx9cpgqkqWfFHS5AbTJSmqB1BGOceEGa588XTXtaW"
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKCyP8tNmGPrTNUbJRSrx83jGsWAe7qKOkp/dILrULh1u1"
     },
     {
       "id": "encrypt-alpha-to-beta-ledger-signing-like",
@@ -302,7 +302,7 @@
       "plaintextUtf8Hex": "4c45444745525f5631006469643a7265736f757263653a7a364d6b7054485238564e73427859414157487574324765616464396a53777542563878526f416e77577364766b744800310047656e6573697300",
       "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "nonceHex": "000102030405060708090a0b",
-      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC1uW5VPF8BTk/dFNQzeOSJRszAIF8+IwVU8cfpVn8nqocjaDN2E/2azys86VZTtDTGYJ9sgRvuxXQCHwwBJcMtXfL8q+TZqWNMyyT9r8r7J+4uBPKG0pbQt7P2ja+wGcmy7W"
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKCwzYll1qTAkD9ZJbQhvp2jENLFBstBQPLzyO+3Qexijc27hFJeCZr0M0vX+qxeJZVIcER5UWztDF9UnhlJOjQxAsdF0YiOoZh1VBiaK3PyQG7JX1sBfoFg37OuBgZMceWro0"
     },
     {
       "id": "encrypt-beta-to-alpha-ascii-short",
@@ -312,7 +312,7 @@
       "plaintextUtf8Hex": "6869",
       "ephemeralPrivateKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "nonceHex": "000102030405060708090a0b",
-      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC+YCIxuNyTGHpyEU9LsO/RGlvQ=="
+      "wireBase64": "AQNtbKrCSK+W9q+n+QT1UCU6Dz7z9aov5oOKlbIWaRRo4gABAgMEBQYHCAkKC6RV24rs70OzGEy3KzIfcdjCpg=="
     }
   ]
 }

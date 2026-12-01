@@ -7,9 +7,9 @@ import vectors from '../../../../vectors/crypto-parity.vectors.json' with { type
 import {
   PrivateKey,
   PublicKey,
-  buildEcdhAesGcmWireBase64,
   deriveSigningPrivateKeyFromSeed,
 } from '../../src/crypto/keys.js'
+import { buildEcdhAesGcmWireBase64 } from '../../src/testing/index.js'
 import { addMulticodecPrefix } from '../../src/crypto/multicodec.js'
 import {
   formatEntityDidUri,
