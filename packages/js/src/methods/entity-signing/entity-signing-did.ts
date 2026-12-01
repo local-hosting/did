@@ -11,12 +11,15 @@ import {
 import { createError } from '../../error.js'
 import type { PublicKey } from '../../crypto/keys.js'
 import { base58 } from '@scure/base'
+import {
+  MAX_SIGNING_MULTIBASE_BODY_LEN,
+  MIN_SIGNING_MULTIBASE_BODY_LEN
+} from '../key/multibase-limits.js'
+
+export { MAX_SIGNING_MULTIBASE_BODY_LEN, MIN_SIGNING_MULTIBASE_BODY_LEN } from '../key/multibase-limits.js'
 
 const DID_PREFIX_RE = /^did:([a-z]+):(.+)$/i
 const BASE58_BODY = /^[1-9A-HJ-NP-Za-km-z]+$/
-
-/** Minimum base58btc payload length after multibase `z`. */
-export const MIN_SIGNING_MULTIBASE_BODY_LEN = 24
 
 /** True when `z…` is long enough base58btc to be entity signing key material. */
 export function isValidSigningMultibaseKey(multibaseKey: string): boolean {
@@ -29,6 +32,9 @@ export function isValidSigningMultibaseKey(multibaseKey: string): boolean {
   }
   const body = trimmed.slice(1)
   if (body.length < MIN_SIGNING_MULTIBASE_BODY_LEN) {
+    return false
+  }
+  if (body.length > MAX_SIGNING_MULTIBASE_BODY_LEN) {
     return false
   }
   if (!BASE58_BODY.test(body)) {
@@ -194,16 +200,16 @@ export function signingDidsShareMultibaseKey(a: string, b: string): boolean {
 
 /**
  * Canonical entity signing URI for `kind`.
- * Already-entity URIs for the same kind are returned unchanged.
+ * Lowercases / aliases the method, requires multibase `z`, and rewrites to `did:<kind>:z…`.
  */
 export function canonicalEntitySigningDid(did: string, kind: AliasEntityKind): string {
-  const trimmed = did
+  const trimmed = did.trim()
   if (!trimmed) {
     return did
   }
   const parsed = parseEntitySigningDid(trimmed)
   if (parsed) {
-    return trimmed
+    return formatEntityDidUri(kind, parsed.multibaseKey)
   }
   const multibaseKey = extractMultibaseKeyString(trimmed)
   if (!multibaseKey || multibaseKey === trimmed) {
@@ -257,10 +263,11 @@ export function validateSigningDidUri(
     if (!did || typeof did !== 'string') {
       return { valid: false, did: '', error: 'DID must be a non-empty string' }
     }
+    // Length before any base58 decode (CPU DoS).
+    if (did.length < minLength || did.length > maxLength) {
+      return { valid: false, did: '', error: 'Invalid DID length — security validation failed' }
+    }
     if (did.startsWith('did:jwk:')) {
-      if (did.length < minLength || did.length > maxLength) {
-        return { valid: false, did: '', error: 'Invalid DID length — security validation failed' }
-      }
       return { valid: true, did }
     }
     if (!isEntitySigningDid(did)) {
@@ -269,9 +276,6 @@ export function validateSigningDidUri(
         did: '',
         error: 'Invalid DID format — expected did:jwk:… or did:<method>:… entity signing URI'
       }
-    }
-    if (did.length < minLength || did.length > maxLength) {
-      return { valid: false, did: '', error: 'Invalid DID length — security validation failed' }
     }
     return { valid: true, did }
   } catch (error) {

@@ -8,6 +8,20 @@ import { createError } from '../../error.js'
 
 const VM_TYPE = 'JsonWebKey2020'
 
+function assertSecp256k1Coordinate(label: string, b64: string): Uint8Array {
+  let bytes: Uint8Array
+  try {
+    bytes = base64url.decode(b64)
+  } catch {
+    throw createError('JWK_DID_COORDS', `did:jwk ${label} is not valid base64url`)
+  }
+  if (bytes.length !== 32) {
+    throw createError('JWK_DID_COORDS', `did:jwk ${label} must decode to exactly 32 bytes`)
+  }
+  return bytes
+}
+
+/** Public-only secp256k1 JWK from a did:jwk URI (rejects private `d`). */
 export function parseDidJwk(did: string): JWK {
   if (!did.startsWith('did:jwk:')) {
     throw createError('JWK_DID', 'Expected did:jwk:')
@@ -16,17 +30,33 @@ export function parseDidJwk(did: string): JWK {
   if (payload.length < 16) {
     throw createError('JWK_DID_SHORT', 'did:jwk method-specific-id too short')
   }
-  let jwk: JWK
+  let raw: Record<string, unknown>
   try {
-    jwk = JSON.parse(new TextDecoder().decode(base64url.decode(payload))) as JWK
+    raw = JSON.parse(new TextDecoder().decode(base64url.decode(payload))) as Record<string, unknown>
   } catch {
     throw createError('JWK_DID_MALFORMED', 'did:jwk payload is not valid base64url JSON')
   }
-  if (jwk.kty !== 'EC' || jwk.crv !== 'secp256k1') {
+  if (raw.d !== undefined) {
+    throw createError('JWK_DID_PRIVATE', 'did:jwk must not include private key parameter d')
+  }
+  if (raw.kty !== 'EC' || raw.crv !== 'secp256k1') {
     throw createError('JWK_DID_UNSUPPORTED', 'did:jwk expects EC secp256k1 JWK')
   }
-  if (typeof jwk.x !== 'string' || jwk.x.length < 16) {
+  if (typeof raw.x !== 'string' || raw.x.length < 16) {
     throw createError('JWK_DID_INCOMPLETE', 'did:jwk requires non-empty x coordinate')
+  }
+  assertSecp256k1Coordinate('x', raw.x)
+  if (typeof raw.y === 'string') {
+    assertSecp256k1Coordinate('y', raw.y)
+  }
+  const jwk: JWK = {
+    kty: 'EC',
+    crv: 'secp256k1',
+    x: raw.x,
+    ...(typeof raw.y === 'string' ? { y: raw.y } : {}),
+    ...(typeof raw.use === 'string' ? { use: raw.use } : {}),
+    ...(typeof raw.alg === 'string' ? { alg: raw.alg } : {}),
+    ...(typeof raw.kid === 'string' ? { kid: raw.kid } : {})
   }
   return jwk
 }

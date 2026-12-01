@@ -8,6 +8,10 @@ public func base64UrlEncode(_ data: Data) -> String {
 }
 
 public func base64UrlDecode(_ string: String) -> Data? {
+  // Strict base64url: reject standard base64 alphabet and padding in the input.
+  if string.contains("+") || string.contains("/") || string.contains("=") {
+    return nil
+  }
   var base64 = string
     .replacingOccurrences(of: "-", with: "+")
     .replacingOccurrences(of: "_", with: "/")

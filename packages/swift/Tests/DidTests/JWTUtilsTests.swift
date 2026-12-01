@@ -52,4 +52,62 @@ struct JWTUtilsTests {
       #expect(verified.valid)
     }
   }
+
+  @Test("rejects overflow lifetime (iat near Int.min) without trapping (S-H1)")
+  func rejectsOverflowLifetime() {
+    let header: [String: Any] = ["alg": "ES256K", "typ": "JWT"]
+    let now = Int(Date().timeIntervalSince1970)
+    let payload: [String: Any] = [
+      "iss": "did:user:zA",
+      "sub": "did:user:zA",
+      "aud": "aud",
+      "exp": now + 3600,
+      "iat": Int.min,
+      "jti": "overflow-iat"
+    ]
+    let headerData = try! JSONSerialization.data(withJSONObject: header)
+    let payloadData = try! JSONSerialization.data(withJSONObject: payload)
+    let jwt = "\(base64UrlEncode(headerData)).\(base64UrlEncode(payloadData)).Zm9v"
+    let parsed = JWTUtils.parseJWT(jwt)
+    #expect(!parsed.valid)
+    #expect(parsed.error != nil)
+  }
+
+  @Test("verifyJWT audience binding (S-M1)")
+  func verifyAudienceBinding() async throws {
+    let url = try #require(Bundle.module.url(forResource: "crypto-parity.vectors", withExtension: "json"))
+    let vectors = try JSONDecoder().decode(JWTParityVectors.self, from: Data(contentsOf: url))
+    try await WireTestScope.withCryptoParityWireProfile(vectors.wireDomains) {
+      let row = try #require(vectors.identities.first)
+      let privateKey = try PrivateKey(try #require(Data(hexString: row.privateKeyHex)))
+      let publicKey = try privateKey.toPublicKey()
+      let jwt = try await JWTUtils.createJWT(did: row.did, privateKey: privateKey, audience: "svc-a")
+      let ok = await JWTUtils.verifyJWT(jwt, publicKey: publicKey, audience: "svc-a")
+      #expect(ok.valid)
+      let bad = await JWTUtils.verifyJWT(jwt, publicKey: publicKey, audience: "svc-b")
+      #expect(!bad.valid)
+      #expect(bad.error?.contains("audience mismatch") == true)
+    }
+  }
+
+  @Test("rejects did claim that disagrees with sub (S-M2)")
+  func rejectsDidClaimMismatch() {
+    let header: [String: Any] = ["alg": "ES256K", "typ": "JWT"]
+    let now = Int(Date().timeIntervalSince1970)
+    let payload: [String: Any] = [
+      "iss": "did:user:zVictim",
+      "sub": "did:user:zVictim",
+      "did": "did:user:zAttacker",
+      "aud": "aud",
+      "exp": now + 3600,
+      "iat": now,
+      "jti": "did-mismatch"
+    ]
+    let headerData = try! JSONSerialization.data(withJSONObject: header)
+    let payloadData = try! JSONSerialization.data(withJSONObject: payload)
+    let jwt = "\(base64UrlEncode(headerData)).\(base64UrlEncode(payloadData)).Zm9v"
+    let parsed = JWTUtils.parseJWT(jwt)
+    #expect(!parsed.valid)
+    #expect(parsed.error?.contains("did claim must equal sub") == true)
+  }
 }

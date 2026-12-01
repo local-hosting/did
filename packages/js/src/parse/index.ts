@@ -6,6 +6,8 @@ export {
   extractMultibaseKeyString,
   formatEntityDidUri,
   isValidSigningMultibaseKey,
+  MAX_SIGNING_MULTIBASE_BODY_LEN,
+  MIN_SIGNING_MULTIBASE_BODY_LEN,
   parseEntitySigningDid,
   requireSigningDid,
   signingDidsShareMultibaseKey

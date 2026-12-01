@@ -8,10 +8,22 @@ import { randomBytes } from '@noble/hashes/utils.js'
 // Import types from centralized location
 import type { JWTOptions, JWTVerificationResult, JWTVerifyOptions } from '../types/jwt.js'
 import type { JWTSigner, JWTVerifier } from '../types/jwt.js'
+import {
+  clearVerifyCache,
+  deleteInflightVerification,
+  freezeVerificationResult,
+  getCachedVerification,
+  getInflightVerification,
+  jwtVerifyCacheKey,
+  peekJwtVerificationCache,
+  setCachedVerification,
+  setInflightVerification
+} from './jwt-verify-cache.js'
 
 // Re-export types for external use
 export type { JWTOptions, JWTVerificationResult, JWTVerifyOptions }
 export type { JWTSigner, JWTVerifier }
+export { clearVerifyCache, peekJwtVerificationCache }
 
 /**
  * Domain separator + version prefix for challenge-response messages.
@@ -23,59 +35,13 @@ export type { JWTSigner, JWTVerifier }
  */
 export const CHALLENGE_SIGNING_PREFIX = 'TR_CHALLENGE_V1'
 
+/** Line labels that additionalFields must not shadow in challenge messages. */
+const RESERVED_CHALLENGE_FIELD_LABELS = new Set(['nonce', 'host', 'user', 'hosturl', 'userdid'])
+
 // Re-exported from constants.ts so every producer/verifier agrees on the
 // exact fragment (DID docs, JWK exports, JWT headers).
 export { DID_JWT_KEY_FRAGMENT } from './constants.js'
 import { DID_JWT_KEY_FRAGMENT as _DID_JWT_KEY_FRAGMENT } from './constants.js'
-
-// ---------------------------------------------------------------------------
-// JWT verification cache — avoids re-verifying (and re-emitting events for)
-// the same token within its lifetime.  Keyed by the raw JWT string; evicted
-// when the token's `exp` passes or the cache exceeds MAX_CACHE_SIZE entries.
-// ---------------------------------------------------------------------------
-
-const MAX_CACHE_SIZE = 64
-
-type CachedVerification = { result: JWTVerificationResult; expiresAt: number }
-
-const _verifyCache = new Map<string, CachedVerification>()
-const _inflightVerify = new Map<string, Promise<JWTVerificationResult>>()
-
-function getCachedVerification(jwt: string): JWTVerificationResult | null {
-  const entry = _verifyCache.get(jwt)
-  if (!entry) return null
-  if (Date.now() / 1000 >= entry.expiresAt) {
-    _verifyCache.delete(jwt)
-    return null
-  }
-  return entry.result
-}
-
-function setCachedVerification(jwt: string, result: JWTVerificationResult): void {
-  const exp = (result.payload?.exp as number | undefined) ?? 0
-  if (exp <= 0) return
-  if (_verifyCache.size >= MAX_CACHE_SIZE) {
-    const oldest = _verifyCache.keys().next().value as string
-    _verifyCache.delete(oldest)
-  }
-  _verifyCache.set(jwt, { result, expiresAt: exp })
-}
-
-/** @internal Read cached verification without verifying (shared with DID JWT path). */
-export function peekJwtVerificationCache(jwt: string): JWTVerificationResult | null {
-  return getCachedVerification(jwt)
-}
-
-/** @internal Clear the verification cache (or a single entry) — useful in tests */
-export function clearVerifyCache(jwt?: string): void {
-  if (jwt) {
-    _verifyCache.delete(jwt)
-    _inflightVerify.delete(jwt)
-  } else {
-    _verifyCache.clear()
-    _inflightVerify.clear()
-  }
-}
 
 function parseJwtInvalid(error: string): JWTVerificationResult {
   return { valid: false, error }
@@ -130,6 +96,10 @@ function validateJwtPayloadAndIssuer(
     return { ok: false, err: parseJwtInvalid('JWT iss must equal sub') }
   }
 
+  if (payload.did !== undefined && payload.did !== payload.sub) {
+    return { ok: false, err: parseJwtInvalid('JWT did claim must equal sub when present') }
+  }
+
   if (typeof payload.jti !== 'string' || payload.jti.length === 0) {
     return { ok: false, err: parseJwtInvalid('JWT payload must include a non-empty string jti') }
   }
@@ -160,13 +130,6 @@ function validateJwtKidHeader(header: Record<string, unknown>, issuer: string): 
     )
   }
   return null
-}
-
-function jwtVerifyCacheKey(jwt: string, options?: JWTVerifyOptions): string {
-  if (!options?.audience && !options?.subject) {
-    return jwt
-  }
-  return `${jwt}\0aud:${options.audience ?? ''}\0sub:${options.subject ?? ''}`
 }
 
 function validateJwtVerifyBindings(
@@ -229,6 +192,12 @@ function validateJwtExpiryAndIat(payload: Record<string, unknown>): JWTVerificat
   const iat = payload.iat
   if (typeof iat !== 'number' || !Number.isFinite(iat)) {
     return parseJwtInvalid('JWT payload must include a numeric iat (Unix seconds)')
+  }
+  if (iat < 0) {
+    return parseJwtInvalid('JWT payload iat must be a non-negative Unix timestamp')
+  }
+  if (exp < iat) {
+    return parseJwtInvalid('JWT exp must be greater than or equal to iat')
   }
   const maxLifetimeSec = 60 * 60 * 24 * 30
   if (exp - iat > maxLifetimeSec) {
@@ -502,18 +471,18 @@ export class JWTUtils {
     options?: JWTVerifyOptions
   ): Promise<JWTVerificationResult> {
     if (verifier) {
-      const cacheKey = jwtVerifyCacheKey(jwt, options)
+      const cacheKey = jwtVerifyCacheKey(jwt, verifier, options)
       const cached = getCachedVerification(cacheKey)
       if (cached) return cached
-      const inflight = _inflightVerify.get(cacheKey)
+      const inflight = getInflightVerification(cacheKey)
       if (inflight) return inflight
 
       const run = this.runVerifyJWT(jwt, verifier, options)
-      _inflightVerify.set(cacheKey, run)
+      setInflightVerification(cacheKey, run)
       try {
         return await run
       } finally {
-        _inflightVerify.delete(cacheKey)
+        deleteInflightVerification(cacheKey)
       }
     }
 
@@ -554,8 +523,8 @@ export class JWTUtils {
           ...(header && { header }),
           ...(encodedSignature && { signature: encodedSignature })
         }
-        setCachedVerification(jwtVerifyCacheKey(jwt, options), successResult)
-        return successResult
+        setCachedVerification(jwtVerifyCacheKey(jwt, verifier, options), successResult)
+        return freezeVerificationResult(successResult)
       }
 
       const noVerifierMsg =
@@ -661,11 +630,17 @@ export class JWTUtils {
       parts.push(`User: ${context.userDid}`)
     }
 
-    // Add any additional fields
     if (context.additionalFields) {
       for (const [key, value] of Object.entries(context.additionalFields)) {
         assertChallengeFieldSafe(`additionalFields key (${key})`, key)
         assertChallengeFieldSafe(`additionalFields[${key}]`, value)
+        const label = key.includes(':') ? key.slice(0, key.indexOf(':')).trim() : key.trim()
+        if (RESERVED_CHALLENGE_FIELD_LABELS.has(label.toLowerCase())) {
+          throw createError(
+            'JWT_CHALLENGE',
+            `additionalFields must not shadow reserved challenge key: ${key}`
+          )
+        }
         parts.push(`${key}: ${value}`)
       }
     }

@@ -27,9 +27,11 @@ func resolveSigningKeyHkdfInfo(
     ? registry.hkdfSaltV1!
     : entitySigningKeyHkdfSaltV1
   if let info = options?.info {
+    precondition(!info.isEmpty, "HKDF info must be non-empty")
     return (options?.salt ?? registrySalt, info)
   }
   let info = registry.hkdfInfoV1[kind] ?? defaultSigningKeyHkdfInfoV1(kind: kind)
+  precondition(!info.isEmpty, "HKDF info must be non-empty")
   return (options?.salt ?? registrySalt, info)
 }
 
