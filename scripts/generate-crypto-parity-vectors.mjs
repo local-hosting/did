@@ -127,7 +127,7 @@ for (const [id, mnemonic] of Object.entries(MNEMONICS)) {
     id,
     mnemonic,
     privateKeyHex: privateKey.toHex(),
-    publicKeyHex: publicKey.toBuffer().toString('hex'),
+    publicKeyHex: publicKey.toHex(),
     publicKeyCompressedHex: extractedHex,
     did
   })

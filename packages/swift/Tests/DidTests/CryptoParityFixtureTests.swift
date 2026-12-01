@@ -1,4 +1,4 @@
-import DID
+@_spi(Testing) import DID
 import Foundation
 import Testing
 
