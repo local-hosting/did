@@ -29,14 +29,26 @@ const AES_GCM_NONCE_LENGTH = 12
 
 import { ecdhAesGcmHkdfInfo, ecdhAesGcmHkdfSalt } from './ecdh-wire-domains.js'
 
-/** Derive AES-256-GCM key from noble ECDH shared secret (X coordinate via HKDF). */
-export function deriveEcdhAesGcmKeyFromSharedSecret(sharedSecret: Uint8Array): Uint8Array {
+/**
+ * Derive AES-256-GCM key from noble ECDH shared secret (X coordinate via HKDF).
+ * Binds `ephemeralPublicKey` into HKDF info so wire malleability (e.g. 02↔03) fails closed.
+ */
+export function deriveEcdhAesGcmKeyFromSharedSecret(
+  sharedSecret: Uint8Array,
+  ephemeralPublicKey: Uint8Array
+): Uint8Array {
+  if (ephemeralPublicKey.length !== 33) {
+    throw createError('CRYPTO_ENCRYPT', 'ephemeral public key must be 33-byte compressed secp256k1')
+  }
   const ikm = sharedSecret.length > 1 ? sharedSecret.subarray(1) : sharedSecret
-  return nobleHkdf(sha256, ikm, ecdhAesGcmHkdfSalt(), ecdhAesGcmHkdfInfo(), 32)
+  const info = concatBytes(ecdhAesGcmHkdfInfo(), ephemeralPublicKey)
+  return nobleHkdf(sha256, ikm, ecdhAesGcmHkdfSalt(), info, 32)
 }
 
 /**
- * Build ECDH+AES-GCM wire bytes (base64). Used by {@link PrivateKey.encrypt} and cross-SDK parity fixtures.
+ * Build ECDH+AES-GCM wire bytes (base64).
+ * Prefer production {@link encryptAnonymousForRecipient}; this accepts caller-chosen
+ * ephemeral + nonce for golden vectors — import from `@local-hosting/did/testing`.
  */
 export async function buildEcdhAesGcmWireBase64(
   message: BytesLike,
@@ -50,8 +62,11 @@ export async function buildEcdhAesGcmWireBase64(
   const messageBytes = toBytes(message)
   const recipientPublicKeyBytes = recipientPublicKey.toBuffer()
   const sharedSecret = secp256k1.getSharedSecret(ephemeralPrivateKey, recipientPublicKeyBytes)
-  const encryptionKey = deriveEcdhAesGcmKeyFromSharedSecret(sharedSecret)
-  const ephemeralPublicKey = secp256k1.getPublicKey(ephemeralPrivateKey)
+  const ephemeralPublicKey = secp256k1.getPublicKey(ephemeralPrivateKey, true)
+  if (ephemeralPublicKey.length !== 33) {
+    throw createError('CRYPTO_ENCRYPT', 'expected compressed ephemeral public key')
+  }
+  const encryptionKey = deriveEcdhAesGcmKeyFromSharedSecret(sharedSecret, ephemeralPublicKey)
 
   const cryptoKey = await globalThis.crypto.subtle.importKey(
     'raw',
@@ -61,7 +76,12 @@ export async function buildEcdhAesGcmWireBase64(
     ['encrypt']
   )
   const ciphertext = await globalThis.crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv: nonce as BufferSource, tagLength: 128 },
+    {
+      name: 'AES-GCM',
+      iv: nonce as BufferSource,
+      additionalData: ephemeralPublicKey as BufferSource,
+      tagLength: 128
+    },
     cryptoKey,
     messageBytes as BufferSource
   )
@@ -283,14 +303,17 @@ export class PrivateKey {
         if (combined.length < 1 + 33 + AES_GCM_NONCE_LENGTH + 16) {
           throw createError('CRYPTO_TOOSHORT', 'Invalid ECDH+AES-GCM payload: too short')
         }
-        const ephemeralPublicKey = combined.subarray(1, 34)
+        const ephemeralPublicKey = Uint8Array.from(combined.subarray(1, 34))
+        if (ephemeralPublicKey[0] !== 0x02 && ephemeralPublicKey[0] !== 0x03) {
+          throw createError('CRYPTO_DECRYPT', 'Invalid ECDH ephemeral public key prefix')
+        }
         const nonce = combined.subarray(34, 34 + AES_GCM_NONCE_LENGTH)
         const ciphertext = combined.subarray(34 + AES_GCM_NONCE_LENGTH)
         const ciphertextBytes = Uint8Array.from(ciphertext)
 
         const privateKeyUint8 = new Uint8Array(this.key)
         const sharedSecret = secp256k1.getSharedSecret(privateKeyUint8, ephemeralPublicKey)
-        const decryptionKey = deriveEcdhAesGcmKeyFromSharedSecret(sharedSecret)
+        const decryptionKey = deriveEcdhAesGcmKeyFromSharedSecret(sharedSecret, ephemeralPublicKey)
 
         const cryptoKey = await globalThis.crypto.subtle.importKey(
           'raw',
@@ -300,7 +323,12 @@ export class PrivateKey {
           ['decrypt']
         )
         const plaintext = await globalThis.crypto.subtle.decrypt(
-          { name: 'AES-GCM', iv: nonce as BufferSource, tagLength: 128 },
+          {
+            name: 'AES-GCM',
+            iv: nonce as BufferSource,
+            additionalData: ephemeralPublicKey as BufferSource,
+            tagLength: 128
+          },
           cryptoKey,
           ciphertextBytes
         )
