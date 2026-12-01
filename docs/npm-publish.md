@@ -52,7 +52,7 @@ npm view @local-hosting/did version --registry=https://registry.npmjs.org
 
 ## GitHub Packages (optional mirror)
 
-**Actions** → **Publish GitHub Packages** (or tag `v*` on `publish-packages.yml`). Same `yarn check` gate; uses `GITHUB_TOKEN` / org `TF_PACKAGES_TOKEN`.
+**Actions** → **Publish GitHub Packages** (or tag `v*` on `publish-packages.yml`). Same `yarn check` gate; uses `GITHUB_TOKEN` with `packages: write`.
 
 ## Consumers
 

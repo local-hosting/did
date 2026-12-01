@@ -18,6 +18,8 @@ jobs:
   publish:
     name: publish @local-hosting/did to GitHub Packages
     runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,10 +28,10 @@ jobs:
           registry-url: https://npm.pkg.github.com
           scope: '@local-hosting'
       - run: corepack enable && corepack prepare yarn@4.18.1 --activate
-      - run: yarn install --immutable
+      - uses: westlane/foothold/.github/actions/install@0174854
+        with:
+          immutable: 'true'
       - run: yarn check
       - name: Publish to GitHub Packages
         # Idempotent: same registry skip + duplicate-publish handling as npmjs script.
         run: bash scripts/publish-packages.sh
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.TF_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
