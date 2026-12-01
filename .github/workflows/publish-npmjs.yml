@@ -28,7 +28,7 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Upgrade npm for Trusted Publishing (OIDC needs npm 11.5.1+)
         run: npm install -g npm@latest
-      - uses: westlane/foothold/.github/actions/install@0c72689f0e0fe539945313bb986140253d701297
+      - uses: westlane/foothold/.github/actions/install@6658fcfa618e28bf5877f60e9fec1b1735686efc
         with:
           immutable: 'true'
       - run: yarn check
