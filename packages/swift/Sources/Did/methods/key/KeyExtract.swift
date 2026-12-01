@@ -1,7 +1,16 @@
 import Foundation
 
+/** Max base58btc body length after multibase `z` (parity with JS MAX_SIGNING_MULTIBASE_BODY_LEN). */
+public let maxSigningMultibaseBodyLen = 140
+
 public func publicKeyFromMultibaseBody(_ keyString: String) throws -> PublicKey {
-  let base58String = keyString.hasPrefix("z") ? String(keyString.dropFirst()) : keyString
+  guard keyString.hasPrefix("z") || keyString.hasPrefix("Z") else {
+    throw CryptoKeysError.invalidPublicKey
+  }
+  let base58String = String(keyString.dropFirst())
+  guard base58String.count <= maxSigningMultibaseBodyLen else {
+    throw CryptoKeysError.invalidPublicKey
+  }
   guard let decoded = Data(base58Encoded: base58String) else {
     throw CryptoKeysError.invalidPublicKey
   }

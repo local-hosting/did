@@ -68,10 +68,15 @@ public enum JWTUtils {
       try assertChallengeFieldSafe(label: "userDid", value: user)
       parts.append("User: \(user)")
     }
+    let reservedKeys: Set<String> = ["nonce", "host", "user", "hosturl", "userdid"]
     if let additional = context.additionalFields {
       for (key, value) in additional.sorted(by: { $0.key < $1.key }) {
         try assertChallengeFieldSafe(label: "additionalFields key (\(key))", value: key)
         try assertChallengeFieldSafe(label: "additionalFields[\(key)]", value: value)
+        let label = key.split(separator: ":", maxSplits: 1).first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? key
+        if reservedKeys.contains(label.lowercased()) {
+          throw JWTError.challengeFieldUnsafe("additionalFields must not shadow reserved challenge key: \(key)")
+        }
         parts.append("\(key): \(value)")
       }
     }
@@ -81,7 +86,8 @@ public enum JWTUtils {
 
   public static func generateChallengeNonce() -> String {
     var bytes = [UInt8](repeating: 0, count: 10)
-    _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+    let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+    precondition(status == errSecSuccess, "SecRandomCopyBytes failed for challenge nonce")
     let ms = Int64(Date().timeIntervalSince1970 * 1000)
     return "\(ms)-\(Data(bytes).hexString)"
   }
@@ -104,6 +110,9 @@ public enum JWTUtils {
     let iss = issuer ?? did
     guard iss == did else {
       throw JWTError.subjectIssuerMismatch
+    }
+    guard expiresIn.isFinite, expiresIn > 0 else {
+      throw JWTError.invalidExpiresIn
     }
 
     var header: [String: Any] = ["alg": "ES256K", "typ": "JWT"]
@@ -191,7 +200,8 @@ public enum JWTUtils {
     additionalClaims: [String: Any]
   ) -> [String: JSONValue] {
     let now = Int(Date().timeIntervalSince1970)
-    let exp = now + Int(expiresIn)
+    let lifetime = Int(expiresIn)
+    let exp = now + lifetime
     var claims: [String: JSONValue] = [:]
     for (key, value) in additionalClaims {
       guard !["iss", "sub", "aud", "iat", "exp", "jti", "did"].contains(key),
@@ -215,7 +225,12 @@ public enum JWTUtils {
     return claims
   }
 
-  public static func verifyJWT(_ jwt: String, publicKey: PublicKey) async -> JWTVerificationResult {
+  public static func verifyJWT(
+    _ jwt: String,
+    publicKey: PublicKey,
+    audience: String? = nil,
+    subject: String? = nil
+  ) async -> JWTVerificationResult {
     let parts = jwt.split(separator: ".", omittingEmptySubsequences: false)
     guard parts.count == 3 else {
       return JWTVerificationResult(valid: false, error: "Invalid JWT format")
@@ -243,16 +258,32 @@ public enum JWTUtils {
     }
     let sigHex = signature.map { String(format: "%02hhx", $0) }.joined()
     let ok = await publicKey.verifyMessage(signatureHex: sigHex, message: unsignedData)
-    if ok {
-      return JWTVerificationResult(
-        valid: true,
-        payload: payload,
-        issuer: payload.jwtString("iss"),
-        header: header,
-        signature: signatureB64
-      )
+    guard ok else {
+      return JWTVerificationResult(valid: false, error: "Invalid JWT signature")
     }
-    return JWTVerificationResult(valid: false, error: "Invalid JWT signature")
+    if let audience {
+      guard let aud = payload.jwtString("aud"), aud == audience else {
+        return JWTVerificationResult(
+          valid: false,
+          error: "JWT audience mismatch: expected \(audience), got \(payload.jwtString("aud") ?? "nil")"
+        )
+      }
+    }
+    if let subject {
+      guard let sub = payload.jwtString("sub"), sub == subject else {
+        return JWTVerificationResult(
+          valid: false,
+          error: "JWT subject mismatch: expected \(subject), got \(payload.jwtString("sub") ?? "nil")"
+        )
+      }
+    }
+    return JWTVerificationResult(
+      valid: true,
+      payload: payload,
+      issuer: payload.jwtString("iss"),
+      header: header,
+      signature: signatureB64
+    )
   }
 
   private static func validateJwtWireShape(
@@ -286,6 +317,9 @@ public enum JWTUtils {
     }
     if iss != sub {
       return JWTVerificationResult(valid: false, error: "JWT iss must equal sub")
+    }
+    if let didClaim = payload.jwtString("did"), didClaim != sub {
+      return JWTVerificationResult(valid: false, error: "JWT did claim must equal sub when present")
     }
     guard let jti = payload.jwtString("jti"), !jti.isEmpty else {
       return JWTVerificationResult(valid: false, error: "JWT payload must include a non-empty string jti")
@@ -339,8 +373,21 @@ public enum JWTUtils {
     guard let iat = payload.jwtUnixSeconds("iat") else {
       return JWTVerificationResult(valid: false, error: "JWT payload must include a numeric iat (Unix seconds)")
     }
+    if iat < 0 {
+      return JWTVerificationResult(
+        valid: false,
+        error: "JWT payload iat must be a non-negative Unix timestamp"
+      )
+    }
+    let (lifetime, overflow) = exp.subtractingReportingOverflow(iat)
+    if overflow || lifetime < 0 {
+      return JWTVerificationResult(
+        valid: false,
+        error: "JWT exp must be greater than or equal to iat"
+      )
+    }
     let maxLifetimeSec = 60 * 60 * 24 * 30
-    if exp - iat > maxLifetimeSec {
+    if lifetime > maxLifetimeSec {
       return JWTVerificationResult(
         valid: false,
         error: "JWT lifetime (exp - iat) exceeds \(maxLifetimeSec) seconds"
@@ -355,4 +402,5 @@ public enum JWTError: Error {
   case encodeFailed
   case signFailed
   case challengeFieldUnsafe(String)
+  case invalidExpiresIn
 }

@@ -25,10 +25,10 @@ public struct JWTVerificationResult: Sendable {
     self.signature = signature
   }
 
-  /// Entity-signing DID from claims (`did` claim, else `sub`, else `issuer`).
+  /// Entity-signing DID from claims — prefer `sub` (authenticated subject), then `issuer`.
+  /// The optional `did` claim is ignored when it disagrees with `sub` (rejected at parse/verify).
   public var did: String? {
-    if let did = payload?.jwtString("did") { return did }
-    if let sub = payload?.jwtString("sub") { return sub }
+    if let sub = payload?.jwtString("sub"), !sub.isEmpty { return sub }
     return issuer
   }
 }

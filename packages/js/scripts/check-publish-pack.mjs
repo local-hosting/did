@@ -21,7 +21,6 @@ const FORBIDDEN = [
 const ALLOWED_ROOT = new Set([
   'README.md',
   'LICENSE',
-  'CHANGELOG.md',
   'package.json',
 ])
 

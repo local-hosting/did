@@ -85,4 +85,61 @@ describe('jwt security regression', () => {
     expect(bad.valid).toBe(false)
     expect(bad.error).toMatch(/audience mismatch/i)
   })
+
+  it('rejects did claim that disagrees with sub', () => {
+    const now = Math.floor(Date.now() / 1000)
+    const header = { alg: 'ES256K', typ: 'JWT' }
+    const payload = {
+      iss: 'did:user:zVictim',
+      sub: 'did:user:zVictim',
+      did: 'did:user:zAttacker',
+      aud: 'did:host:svc',
+      exp: now + 3600,
+      iat: now,
+      jti: 'did-mismatch'
+    }
+    const headerB64 = base64url.encode(new TextEncoder().encode(JSON.stringify(header)))
+    const payloadB64 = base64url.encode(new TextEncoder().encode(JSON.stringify(payload)))
+    const parsed = JWTUtils.parseJWT(`${headerB64}.${payloadB64}.Zm9v`, false)
+    expect(parsed.valid).toBe(false)
+    expect(parsed.error).toMatch(/did claim must equal sub/i)
+  })
+
+  it('rejects iat below zero and exp before iat', () => {
+    const header = { alg: 'ES256K', typ: 'JWT' }
+    const headerB64 = base64url.encode(new TextEncoder().encode(JSON.stringify(header)))
+    const negIat = {
+      iss: 'did:user:zA',
+      sub: 'did:user:zA',
+      aud: 'did:host:svc',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+      iat: -1,
+      jti: 'neg-iat'
+    }
+    const negTok = `${headerB64}.${base64url.encode(new TextEncoder().encode(JSON.stringify(negIat)))}.Zm9v`
+    const negParsed = JWTUtils.parseJWT(negTok, false)
+    expect(negParsed.valid).toBe(false)
+    expect(negParsed.error).toMatch(/non-negative|iat/i)
+
+    const now = Math.floor(Date.now() / 1000)
+    const expBefore = {
+      iss: 'did:user:zA',
+      sub: 'did:user:zA',
+      aud: 'did:host:svc',
+      exp: now,
+      iat: now + 10,
+      jti: 'exp-before-iat'
+    }
+    const expTok = `${headerB64}.${base64url.encode(new TextEncoder().encode(JSON.stringify(expBefore)))}.Zm9v`
+    const expParsed = JWTUtils.parseJWT(expTok, false)
+    expect(expParsed.valid).toBe(false)
+    expect(expParsed.error).toMatch(/exp must be greater than or equal to iat|issued in the future/i)
+  })
+
+  it('PrivateKey toString/toJSON do not leak hex (J-M3)', async () => {
+    const user = await loadParityJwtIdentity('alpha')
+    expect(String(user.privateKey)).toBe('[PrivateKey]')
+    expect(JSON.stringify(user.privateKey)).toBe('"[PrivateKey]"')
+    expect(user.privateKey.toHex()).toMatch(/^[0-9a-f]{64}$/)
+  })
 })
