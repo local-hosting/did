@@ -28,7 +28,7 @@ jobs:
           registry-url: https://npm.pkg.github.com
           scope: '@local-hosting'
       - run: corepack enable && corepack prepare yarn@4.18.1 --activate
-      - uses: westlane/foothold/.github/actions/install@0174854
+      - uses: westlane/foothold/.github/actions/install@6247017eda795be1744a6073f7ec05b863226b79
         with:
           immutable: 'true'
       - run: yarn check

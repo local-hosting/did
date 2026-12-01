@@ -54,7 +54,7 @@ jobs:
         with:
           node-version: ${{ env.TOOLCHAIN_NODE }}
           cache: yarn
-      - uses: westlane/foothold/.github/actions/install@0174854
+      - uses: westlane/foothold/.github/actions/install@6247017eda795be1744a6073f7ec05b863226b79
       - run: yarn check:ci
 
   swift-fixtures:
