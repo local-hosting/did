@@ -30,6 +30,7 @@ jobs:
         run: npm install -g npm@latest
       - uses: westlane/foothold/.github/actions/install@42e0c0066905776ec0b7c174f4987ffa0d7be872
         with:
+          token: ${{ secrets.LOCAL_HOSTING_REPO_TOKEN || github.token }}
           immutable: 'true'
       - run: yarn check
       - name: Publish to npmjs.com
