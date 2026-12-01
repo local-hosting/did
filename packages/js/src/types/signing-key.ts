@@ -32,12 +32,21 @@ export function resolveSigningKeyHkdfInfo(
     typeof registry?.hkdfSaltV1 === 'string' && registry.hkdfSaltV1.length > 0
       ? registry.hkdfSaltV1
       : ENTITY_SIGNING_KEY_HKDF_SALT_V1
-  if (options?.info) {
+  if (options?.info !== undefined) {
+    if (!options.info) {
+      throw new Error('HKDF info must be non-empty')
+    }
     return {
       salt: options.salt ?? registrySalt,
       info: options.info
     }
   }
-  const info = registry?.hkdfInfoV1?.[kind] ?? defaultSigningKeyHkdfInfoV1(kind)
+  const table = registry?.hkdfInfoV1
+  const fromRegistry =
+    table && Object.hasOwn(table, kind) && typeof table[kind] === 'string' ? table[kind] : undefined
+  if (fromRegistry !== undefined && fromRegistry.length === 0) {
+    throw new Error('HKDF info must be non-empty')
+  }
+  const info = fromRegistry ?? defaultSigningKeyHkdfInfoV1(kind)
   return { salt: options?.salt ?? registrySalt, info }
 }

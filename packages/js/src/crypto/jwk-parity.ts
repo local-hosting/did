@@ -12,8 +12,14 @@ export function compressedPublicKeyFromJwk(jwk: JWK): Uint8Array {
     throw createError('JWK_NOX', 'JWK must contain x coordinate')
   }
   const x = base64url.decode(jwk.x)
+  if (x.length !== 32) {
+    throw createError('JWK_COORDS', 'JWK x coordinate must decode to exactly 32 bytes')
+  }
   if (jwk.y) {
     const y = base64url.decode(jwk.y)
+    if (y.length !== 32) {
+      throw createError('JWK_COORDS', 'JWK y coordinate must decode to exactly 32 bytes')
+    }
     const prefixed = new Uint8Array(1 + x.length + y.length)
     prefixed[0] = 0x04
     prefixed.set(x, 1)

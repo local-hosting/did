@@ -1,20 +1,8 @@
 import { toBytes } from '../platform/bytes.js'
 import { createError } from '../error.js'
-import { PrivateKey, PublicKey } from './keys.js'
-import { generateSecureRandom } from './random.js'
+import { encryptAnonymousForRecipient, PrivateKey, PublicKey } from './keys.js'
 import { extractPublicKeyForAuth } from '../resolve/verify-via-vm.js'
 import type { BytesLike } from '../types/bytes.js'
-
-function freshEphemeralPrivateKey(): PrivateKey {
-  for (let i = 0; i < 16; i++) {
-    try {
-      return new PrivateKey(generateSecureRandom(32))
-    } catch {
-      /* retry invalid scalar */
-    }
-  }
-  throw createError('CRYPTO_BADKEY', 'Could not allocate ephemeral encrypt key')
-}
 
 /** Normalize recipient material: `PublicKey`, signing DID, or 33/65-byte public key hex. */
 export function publicKeyFromRecipientInput(input: PublicKey | string): PublicKey {
@@ -43,13 +31,15 @@ export function coercePrivateKeyInput(privateKey: PrivateKey | string): PrivateK
   return new PrivateKey(toBytes(hex, 'hex'))
 }
 
+/**
+ * Anonymous ECDH seal for one recipient (fresh ephemeral key + AES-GCM).
+ * Does not authenticate a sender — only the recipient private key can open the wire.
+ */
 export async function encryptForRecipient(
   message: string | BytesLike,
-  recipientPublicKey: PublicKey,
-  senderPrivateKey?: PrivateKey
+  recipientPublicKey: PublicKey
 ): Promise<string> {
-  const sk = senderPrivateKey ?? freshEphemeralPrivateKey()
-  return sk.encryptForRecipient(message, recipientPublicKey)
+  return encryptAnonymousForRecipient(message, recipientPublicKey)
 }
 
 export async function decryptFromSender(encryptedMessage: string, privateKey: PrivateKey): Promise<string> {

@@ -228,8 +228,21 @@ describe('JWT real crypto (ES256K)', () => {
         user.signer
       )
       const wrongVerifier = jwtVerifierFromPublicKey(otherUser.publicKey)
-      expect((await JWTUtils.verifyJWT(jwt, wrongVerifier)).valid).toBe(false)
+      // Correct verifier first — cache must not let a later wrong verifier succeed (J-H1).
       expect((await JWTUtils.verifyJWT(jwt, user.verifier)).valid).toBe(true)
+      expect((await JWTUtils.verifyJWT(jwt, wrongVerifier)).valid).toBe(false)
+    })
+
+    it('does not reuse verification cache across different verifiers (J-H1)', async () => {
+      const jwt = await JWTUtils.createJWT(
+        { subject: user.did, audience: 'test-app', expiresIn: '1h' },
+        user.signer
+      )
+      const wrongVerifier = jwtVerifierFromPublicKey(otherUser.publicKey)
+      expect((await JWTUtils.verifyJWT(jwt, user.verifier)).valid).toBe(true)
+      const cross = await JWTUtils.verifyJWT(jwt, wrongVerifier)
+      expect(cross.valid).toBe(false)
+      expect(cross.error).toMatch(/signature/i)
     })
   })
 })

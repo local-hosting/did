@@ -58,7 +58,7 @@ public final class PublicKey: @unchecked Sendable {
   }
 }
 
-public final class PrivateKey: @unchecked Sendable {
+public final class PrivateKey: @unchecked Sendable, CustomReflectable {
   private let key: Data
 
   public init(_ key: Data) throws {
@@ -66,6 +66,11 @@ public final class PrivateKey: @unchecked Sendable {
       throw CryptoKeysError.invalidPrivateKey
     }
     self.key = key
+  }
+
+  /// Redacted mirror so `dump()` / playgrounds never print key bytes.
+  public var customMirror: Mirror {
+    Mirror(self, children: ["PrivateKey": "[redacted]"], displayStyle: .class)
   }
 
   public func toBuffer() -> Data { key }

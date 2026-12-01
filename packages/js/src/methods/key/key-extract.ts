@@ -1,10 +1,22 @@
-import { base58, base64url } from '@scure/base'
+import { base58 } from '@scure/base'
 import { createError } from '../../error.js'
 import { PublicKey } from '../../crypto/keys.js'
 import { removeMulticodecPrefix } from '../../crypto/multicodec.js'
+import { MAX_SIGNING_MULTIBASE_BODY_LEN } from './multibase-limits.js'
 
 export function publicKeyFromMultibaseBody(keyString: string): PublicKey {
-  const base58String = keyString.startsWith('z') ? keyString.slice(1) : keyString
+  const base58String = keyString.startsWith('z') || keyString.startsWith('Z')
+    ? keyString.slice(1)
+    : keyString
+  if (base58String.length > MAX_SIGNING_MULTIBASE_BODY_LEN) {
+    throw createError(
+      'DID_KEYLEN',
+      `Multibase key body exceeds ${MAX_SIGNING_MULTIBASE_BODY_LEN} characters`
+    )
+  }
+  if (!keyString.startsWith('z') && !keyString.startsWith('Z')) {
+    throw createError('DID_MULTIBASE', 'Multibase secp256k1 keys must use base58btc prefix z')
+  }
   const decoded = base58.decode(base58String)
   const raw = removeMulticodecPrefix(decoded)
   if (raw.length !== 33 && raw.length !== 65) {

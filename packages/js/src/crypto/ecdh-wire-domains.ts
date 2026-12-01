@@ -6,6 +6,9 @@ let ecdhSaltUtf8 = DEFAULT_ECDH_AESGCM_HKDF_SALT
 let ecdhInfoUtf8 = DEFAULT_ECDH_AESGCM_HKDF_INFO
 
 export function configureEcdhWireDomains(saltUtf8: string, infoUtf8: string = DEFAULT_ECDH_AESGCM_HKDF_INFO): void {
+  if (!saltUtf8 || !infoUtf8) {
+    throw new Error('ECDH wire domains require non-empty salt and info')
+  }
   ecdhSaltUtf8 = saltUtf8
   ecdhInfoUtf8 = infoUtf8
 }

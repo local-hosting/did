@@ -40,11 +40,18 @@ export function createEntitySigningRegistry(
     typeof options.hkdfSaltV1 === 'string' && options.hkdfSaltV1.trim().length > 0
       ? options.hkdfSaltV1.trim()
       : undefined
+  const hkdfInfoV1: Record<string, string> = {}
+  for (const [kind, info] of Object.entries(options.hkdfInfoV1 ?? {})) {
+    if (!info) {
+      throw new Error(`entity signing registry hkdfInfoV1["${kind}"] must be non-empty`)
+    }
+    hkdfInfoV1[kind] = info
+  }
   return {
     methods,
     methodAliases,
     bareBase58StorageMethods: bare,
-    hkdfInfoV1: Object.freeze({ ...(options.hkdfInfoV1 ?? {}) }),
+    hkdfInfoV1: Object.freeze(hkdfInfoV1),
     ...(hkdfSaltV1 ? { hkdfSaltV1 } : {})
   }
 }
