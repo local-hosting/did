@@ -75,6 +75,33 @@ export async function buildEcdhAesGcmWireBase64(
 }
 
 /**
+ * Anonymous ECDH seal for one recipient (fresh ephemeral + AES-GCM).
+ * Does not authenticate a sender — only the recipient private key can open the wire.
+ */
+export async function encryptAnonymousForRecipient(
+  message: string | BytesLike,
+  recipientPublicKey: PublicKey
+): Promise<string> {
+  const messageBuffer = typeof message === 'string' ? utf8Encode(message) : toBytes(message)
+  for (let i = 0; i < 16; i++) {
+    try {
+      const ephemeralPrivateKey = secp256k1.utils.randomSecretKey()
+      const nonce = new Uint8Array(AES_GCM_NONCE_LENGTH)
+      globalThis.crypto.getRandomValues(nonce)
+      return await buildEcdhAesGcmWireBase64(
+        messageBuffer,
+        recipientPublicKey,
+        ephemeralPrivateKey,
+        nonce
+      )
+    } catch {
+      /* retry invalid scalar / encrypt failure */
+    }
+  }
+  throw createError('CRYPTO_ENCRYPT', 'Encryption failed: could not allocate ephemeral key')
+}
+
+/**
  * PrivateKey class for secp256k1 cryptographic operations
  *
  * @convention ERROR-FAIL-FAST, EVENT-EMISSION
@@ -95,12 +122,19 @@ export class PrivateKey {
     return bytesToHexString(this.key)
   }
 
+  /** Redacted — use {@link toHex} when the secret must be exported deliberately. */
   toString(): string {
-    return this.toHex()
+    return '[PrivateKey]'
   }
 
+  /** Redacted — use {@link toHex} when the secret must be exported deliberately. */
   toJSON(): string {
-    return this.toHex()
+    return '[PrivateKey]'
+  }
+
+  /** Node.js `util.inspect` / `console.log` — never dump key material. */
+  [Symbol.for('nodejs.util.inspect.custom')](): string {
+    return '[PrivateKey]'
   }
 
   /**
@@ -200,28 +234,13 @@ export class PrivateKey {
   }
 
   /**
-   * Encrypt a message for a specific recipient (ECDH secp256k1 + AES-256-GCM).
-   * Wire format: [0x01][ephemeral 33][nonce 12][AES-GCM ciphertext including tag]. Output base64.
+   * Encrypt a message for a specific recipient (anonymous ECDH secp256k1 + AES-256-GCM).
+   * Uses a fresh ephemeral key — this instance's secret is **not** bound into the ciphertext
+   * (no sender authentication). Wire: [0x01][ephemeral 33][nonce 12][AES-GCM ciphertext+tag].
    * Prefer {@link PrivateKey.encryptForRecipient} for naming clarity at call sites.
-   * For a pre-shared 32-byte key, use a dedicated AEAD helper instead of ECDH wire format.
    */
   async encrypt(message: string | BytesLike, recipientPublicKey: PublicKey): Promise<string> {
-    try {
-      const messageBuffer = typeof message === 'string' ? utf8Encode(message) : toBytes(message)
-      const ephemeralPrivateKey = secp256k1.utils.randomSecretKey()
-      const nonce = new Uint8Array(AES_GCM_NONCE_LENGTH)
-      globalThis.crypto.getRandomValues(nonce)
-      const encryptedBase64 = await buildEcdhAesGcmWireBase64(
-        messageBuffer,
-        recipientPublicKey,
-        ephemeralPrivateKey,
-        nonce
-      )
-      return encryptedBase64
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error)
-      throw createError('CRYPTO_ENCRYPT', `Encryption failed: ${errorMessage}`)
-    }
+    return encryptAnonymousForRecipient(message, recipientPublicKey)
   }
 
   /**
