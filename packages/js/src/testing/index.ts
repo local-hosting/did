@@ -6,3 +6,5 @@ export {
   SigningPrincipalPool,
   type SigningPrincipalPoolConfig
 } from './signing-principal-pool.js'
+/** Deterministic ECDH wire builder (fixed ephemeral + nonce) for golden vectors only. */
+export { buildEcdhAesGcmWireBase64 } from '../crypto/keys.js'

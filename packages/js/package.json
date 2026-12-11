@@ -1,6 +1,6 @@
 {
   "name": "@local-hosting/did",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "DID Core–aligned secp256k1 methods (key, jwk, entity-signing), crypto, and JWT (ES256K)",
   "license": "MPL-2.0",
   "type": "module",
@@ -88,8 +88,7 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE",
-    "CHANGELOG.md"
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -110,11 +109,6 @@
     "@scure/base": "2.4.0",
     "@scure/bip39": "2.4.0"
   },
-  "peerDependencies": {
-    "@noble/hashes": "^2.4.0",
-    "@scure/base": "^2.4.0",
-    "@scure/bip39": "^2.4.0"
-  },
   "devDependencies": {
     "@noble/hashes": "2.4.0",
     "@scure/base": "2.4.0",
@@ -122,7 +116,7 @@
     "@types/node": "^24.10.1",
     "typescript": "^5.9.3",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=26.0.0"

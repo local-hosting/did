@@ -1,9 +1,9 @@
 export {
   PrivateKey,
   PublicKey,
-  buildEcdhAesGcmWireBase64,
   deriveEcdhAesGcmKeyFromSharedSecret,
   deriveSigningPrivateKeyFromSeed,
+  encryptAnonymousForRecipient,
   ENCRYPTION_SCHEME_ECDH_AESGCM,
   generateKeysFromSeed,
   normalizeSeed

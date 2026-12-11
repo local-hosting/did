@@ -8,8 +8,9 @@ let package = Package(
     .library(name: "DID", targets: ["DID"])
   ],
   dependencies: [
-    .package(url: "https://github.com/GigaBitcoin/secp256k1.swift", from: "0.21.0"),
-    .package(url: "https://github.com/tesseract-one/Bip39.swift", from: "0.2.0")
+    // Pin pre-1.0 minors — `from:` alone allows untested 0.x upgrades (S-L6).
+    .package(url: "https://github.com/GigaBitcoin/secp256k1.swift", exact: "0.25.1"),
+    .package(url: "https://github.com/tesseract-one/Bip39.swift", exact: "0.2.0")
   ],
   targets: [
     .target(

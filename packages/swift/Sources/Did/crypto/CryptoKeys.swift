@@ -15,12 +15,19 @@ public enum CryptoKeysError: Error {
 private let encryptionSchemeEcdhAesGcm: UInt8 = 0x01
 private let aesGcmNonceLength = 12
 
-public func deriveEcdhAesGcmSymmetricKey(fromSharedSecret shared: Data) -> SymmetricKey {
+/// Derive AES-GCM key; binds compressed ephemeral pubkey into HKDF info (parity with JS).
+public func deriveEcdhAesGcmSymmetricKey(
+  fromSharedSecret shared: Data,
+  ephemeralPublicKey: Data
+) -> SymmetricKey {
+  precondition(ephemeralPublicKey.count == 33, "ephemeral public key must be 33-byte compressed")
   let ikm = shared.count > 1 ? shared.dropFirst() : shared
+  var info = ecdhAesGcmHkdfInfoData()
+  info.append(ephemeralPublicKey)
   return HKDF<CryptoKit.SHA256>.deriveKey(
     inputKeyMaterial: SymmetricKey(data: ikm),
     salt: ecdhAesGcmHkdfSaltData(),
-    info: ecdhAesGcmHkdfInfoData(),
+    info: info,
     outputByteCount: 32
   )
 }
@@ -58,7 +65,7 @@ public final class PublicKey: @unchecked Sendable {
   }
 }
 
-public final class PrivateKey: @unchecked Sendable {
+public final class PrivateKey: @unchecked Sendable, CustomReflectable {
   private let key: Data
 
   public init(_ key: Data) throws {
@@ -66,6 +73,11 @@ public final class PrivateKey: @unchecked Sendable {
       throw CryptoKeysError.invalidPrivateKey
     }
     self.key = key
+  }
+
+  /// Redacted mirror so `dump()` / playgrounds never print key bytes.
+  public var customMirror: Mirror {
+    Mirror(self, children: ["PrivateKey": "[redacted]"], displayStyle: .class)
   }
 
   public func toBuffer() -> Data { key }
@@ -108,6 +120,7 @@ public final class PrivateKey: @unchecked Sendable {
   }
 
   /// Deterministic wire (fixed ephemeral + nonce) for golden vectors and tests.
+  @_spi(Testing)
   public func encrypt(
     message: Data,
     recipientPublicKey: PublicKey,
@@ -168,6 +181,8 @@ public final class PrivateKey: @unchecked Sendable {
     let minLen = 1 + 33 + aesGcmNonceLength + 16
     guard combined.count >= minLen else { throw CryptoKeysError.decryptFailed }
     let ephemeralPublicKey = combined.subdata(in: 1..<(1 + 33))
+    let prefix = ephemeralPublicKey[ephemeralPublicKey.startIndex]
+    guard prefix == 0x02 || prefix == 0x03 else { throw CryptoKeysError.decryptFailed }
     let nonceBytes = combined.subdata(in: (1 + 33)..<(1 + 33 + aesGcmNonceLength))
     let ciphertextAndTag = combined.dropFirst(1 + 33 + aesGcmNonceLength)
     guard let shared = Secp256k1BridgeFactory.shared().getSharedSecret(
@@ -177,19 +192,24 @@ public final class PrivateKey: @unchecked Sendable {
     ) else {
       throw CryptoKeysError.decryptFailed
     }
-    let symmetricKey = deriveEcdhAesGcmSymmetricKey(fromSharedSecret: shared)
+    let symmetricKey = deriveEcdhAesGcmSymmetricKey(
+      fromSharedSecret: shared,
+      ephemeralPublicKey: ephemeralPublicKey
+    )
     guard let nonce = try? AES.GCM.Nonce(data: nonceBytes) else { throw CryptoKeysError.decryptFailed }
     let sealed = try AES.GCM.SealedBox(
       nonce: nonce,
       ciphertext: ciphertextAndTag.dropLast(16),
       tag: ciphertextAndTag.suffix(16)
     )
-    let plaintext = try AES.GCM.open(sealed, using: symmetricKey)
+    let plaintext = try AES.GCM.open(sealed, using: symmetricKey, authenticating: ephemeralPublicKey)
     guard let str = String(data: plaintext, encoding: .utf8) else { throw CryptoKeysError.decryptFailed }
     return str
   }
 }
 
+/// Deterministic ECDH wire builder for golden vectors — import via `@_spi(Testing)`.
+@_spi(Testing)
 public func buildEcdhAesGcmWireBase64(
   message: Data,
   recipientPublicKey: PublicKey,
@@ -208,9 +228,17 @@ public func buildEcdhAesGcmWireBase64(
   else {
     throw CryptoKeysError.encryptFailed
   }
-  let symmetricKey = deriveEcdhAesGcmSymmetricKey(fromSharedSecret: shared)
+  let symmetricKey = deriveEcdhAesGcmSymmetricKey(
+    fromSharedSecret: shared,
+    ephemeralPublicKey: ephemeralPublicKey
+  )
   let gcmNonce = try AES.GCM.Nonce(data: nonce)
-  let sealed = try AES.GCM.seal(message, using: symmetricKey, nonce: gcmNonce)
+  let sealed = try AES.GCM.seal(
+    message,
+    using: symmetricKey,
+    nonce: gcmNonce,
+    authenticating: ephemeralPublicKey
+  )
   var combined = Data()
   combined.append(encryptionSchemeEcdhAesGcm)
   combined.append(ephemeralPublicKey)

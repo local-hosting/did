@@ -5,6 +5,7 @@ import { DID_JWT_KEY_FRAGMENT } from '../jwt/constants.js'
 import { extractPublicKeyFromDidKeySync, publicKeyFromMultibaseBody } from '../methods/key/key-extract.js'
 import { parseDidJwk, jwkToPublicKeyBuffer } from '../methods/jwk/jwk-method.js'
 import { parseEntitySigningDid } from '../methods/entity-signing/entity-signing-did.js'
+import type { JWK } from '../types/crypto.js'
 
 /** Lazy default resolver so {@link configureEntitySigningRegistry} is visible after import. */
 let defaultResolver: Resolver | null = null
@@ -16,9 +17,13 @@ function getDefaultResolver(): Resolver {
   return defaultResolver
 }
 
-export async function publicKeyForVerificationMethod(did: string, kid?: string): Promise<PublicKey> {
+export async function publicKeyForVerificationMethod(
+  did: string,
+  kid?: string,
+  resolver: Resolver = getDefaultResolver()
+): Promise<PublicKey> {
   const vmRef = kid ?? `${did}${DID_JWT_KEY_FRAGMENT}`
-  const resolved = await getDefaultResolver().resolve(did)
+  const resolved = await resolver.resolve(did)
   if (!resolved.didDocument?.verificationMethod?.length) {
     throw createError('DID_RESOLVE', 'No verification methods in DID document')
   }
@@ -30,7 +35,7 @@ export async function publicKeyForVerificationMethod(did: string, kid?: string):
     return publicKeyFromMultibaseBody(vm.publicKeyMultibase)
   }
   if (vm.publicKeyJwk) {
-    return new PublicKey(jwkToPublicKeyBuffer(vm.publicKeyJwk as import('../types/crypto.js').JWK))
+    return new PublicKey(jwkToPublicKeyBuffer(vm.publicKeyJwk as JWK))
   }
   throw createError('DID_VM', 'Verification method has no key material')
 }
