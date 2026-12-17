@@ -19,7 +19,7 @@ Socket runs on **every PR**; **Project Report** on `main` after merge is informa
 
 In [Socket → Policies](https://socket.dev/dashboard), set **Critical** / **High** to **Error** when failing alerts should block merges (use **Warn** while rolling out).
 
-Canonical maintainer notes: [geokit `socket-ci.md`](https://github.com/local-hosting/geokit/blob/main/docs/socket-ci.md) (`gh api` snippet for other repos).
+Canonical maintainer notes: [geokit `socket-ci.md`](https://github.com/local-hosting/waystone/blob/main/docs/socket-ci.md) (`gh api` snippet for other repos).
 
 Do not add the Python `socketcli` GitHub Action here if the app is installed — see [Socket scan from CI/CD](https://docs.socket.dev/docs/sca-ci).
 
