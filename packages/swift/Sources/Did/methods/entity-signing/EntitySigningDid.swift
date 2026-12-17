@@ -120,6 +120,21 @@ public func entityKindFromDid(
   parseEntitySigningDid(did, registry: registry)?.entityKind
 }
 
+/// Entity kind from `did:<method>:` without a valid multibase key.
+public func entityKindFromDidLoose(
+  _ did: String,
+  registry: EntitySigningRegistry = getEntitySigningRegistry()
+) -> String? {
+  if let strict = entityKindFromDid(did, registry: registry) { return strict }
+  let trimmed = did.trimmingCharacters(in: .whitespacesAndNewlines)
+  let range = NSRange(trimmed.startIndex..., in: trimmed)
+  guard let match = didPrefixPattern.firstMatch(in: trimmed, range: range),
+        match.numberOfRanges >= 2,
+        let methodRange = Range(match.range(at: 1), in: trimmed)
+  else { return nil }
+  return parseEntityMethodNameLoose(String(trimmed[methodRange]), registry: registry)
+}
+
 public func isValidEntitySigningDid(_ did: String) -> Bool {
   parseEntitySigningDid(did) != nil
 }

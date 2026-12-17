@@ -13,6 +13,30 @@ struct DisplayTests {
     #expect(a.split(separator: "-").count == 3)
   }
 
+  @Test("truncateSigningDid keeps the base58 suffix")
+  func truncateSigningDidKeepsSuffix() {
+    WireTestScope.withEntitySigningRegistry(
+      CreateEntitySigningRegistryOptions(methods: ["user"])
+    ) {
+      let body = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+      #expect(truncateSigningDid("did:user:z\(body)") == "WXYZ")
+      #expect(truncateSigningDid("z123456789") == "6789")
+      #expect(truncateSigningDid("not-a-did") == "not-a-did")
+    }
+  }
+
+  @Test("entityKindFromDidLoose accepts an unkeyed method")
+  func entityKindFromDidLooseAcceptsUnkeyedMethod() {
+    WireTestScope.withEntitySigningRegistry(
+      CreateEntitySigningRegistryOptions(methods: ["user", "host"], methodAliases: ["server": "host"])
+    ) {
+      #expect(entityKindFromDid("did:user:not-a-key") == nil)
+      #expect(entityKindFromDidLoose("did:user:not-a-key") == "user")
+      #expect(entityKindFromDidLoose("did:server:label") == "host")
+      #expect(entityKindFromDidLoose("did:key:zabc") == nil)
+    }
+  }
+
   @Test("colorFromDidSeed returns hex color")
   func colorFromDidSeedReturnsHex() {
     let color = DID.colorFromDidSeed("abc123")

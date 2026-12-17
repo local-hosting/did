@@ -82,3 +82,8 @@ public func parseEntityMethodName(_ raw: String, registry: EntitySigningRegistry
   let canonical = registry.methodAliases[lower] ?? lower
   return registry.methods.contains(canonical) ? canonical : nil
 }
+
+/// Registered methods only, without requiring valid multibase key material.
+public func parseEntityMethodNameLoose(_ raw: String, registry: EntitySigningRegistry = getEntitySigningRegistry()) -> String? {
+  parseEntityMethodName(raw, registry: registry)
+}
