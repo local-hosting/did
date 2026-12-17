@@ -4,6 +4,10 @@ Report vulnerabilities privately to the repository maintainers (GitHub Security 
 
 Trust decisions: **resolve → verification method → cryptographic verify**. Parsing or `entityKindFromDidLoose` alone is not authentication. Method registry and HKDF policy: [docs/spec/entity-signing-method.md](docs/spec/entity-signing-method.md).
 
+The [experimental hybrid profile](docs/spec/quantum-experimental.md) is not
+security-reviewed or production-ready. Existing secp256k1 encryption and
+signatures are not post-quantum secure.
+
 ## JWT / auth helpers
 
 - Prefer **`verifyDidJWT(jwt, { audience, subject? })`** for auth — resolve issuer DID → verification method → verify (audience required).

@@ -187,6 +187,32 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@hpke/common@npm:^1.13.0":
+  version: 1.13.0
+  resolution: "@hpke/common@npm:1.13.0"
+  checksum: 10c0/7f1b2c43505c8e9f1984a7eda2643dae371b5943cca06477fe3ebf312186804bc831b4ccc97028427b4b40489c5fb39a934f89b8910233f9bb102af3081da8b9
+  languageName: node
+  linkType: hard
+
+"@hpke/core@npm:1.10.1":
+  version: 1.10.1
+  resolution: "@hpke/core@npm:1.10.1"
+  dependencies:
+    "@hpke/common": "npm:^1.13.0"
+  checksum: 10c0/09270adfa40c27f0aa669f28cee84661a3e843d832f7b1efd1cf57b824b00b5e4116c7f9fcf6005207f224ab25905e8de256d37f54263d6bf2ff473e21ba984d
+  languageName: node
+  linkType: hard
+
+"@hpke/hybridkem-x-wing@npm:0.7.1":
+  version: 0.7.1
+  resolution: "@hpke/hybridkem-x-wing@npm:0.7.1"
+  dependencies:
+    "@hpke/common": "npm:^1.13.0"
+    mlkem: "npm:^2.7.0"
+  checksum: 10c0/454a80ef56b4537bcd6617b8553a3c2742b632f9aaa8fafd707d8e439469d4238499bb56922c02ffe83d715e808f751a7eed30055d0719d3ac6faa6d316fcdf8
+  languageName: node
+  linkType: hard
+
 "@isaacs/fs-minipass@npm:^4.0.0":
   version: 4.0.1
   resolution: "@isaacs/fs-minipass@npm:4.0.1"
@@ -224,16 +250,28 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@local-hosting/did@workspace:packages/js"
   dependencies:
+    "@hpke/core": "npm:1.10.1"
+    "@hpke/hybridkem-x-wing": "npm:0.7.1"
     "@noble/curves": "npm:2.4.0"
     "@noble/hashes": "npm:2.4.0"
+    "@noble/post-quantum": "npm:0.7.1"
     "@scure/base": "npm:2.4.0"
     "@scure/bip39": "npm:2.4.0"
     "@types/node": "npm:^24.10.1"
     typescript: "npm:^5.9.3"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
+  bin:
+    did: ./dist/cli.js
   languageName: unknown
   linkType: soft
+
+"@noble/ciphers@npm:2.4.0":
+  version: 2.4.0
+  resolution: "@noble/ciphers@npm:2.4.0"
+  checksum: 10c0/f8c0cfec0c96554a379385e0a851e4f4eb3ceb1ac645885d8f94f6e75b8d56233e4a434413cb2bf37ec08960cc05dad1ddf98d25311e990ea6505c56a1c1ca95
+  languageName: node
+  linkType: hard
 
 "@noble/curves@npm:2.4.0":
   version: 2.4.0
@@ -248,6 +286,17 @@ __metadata:
   version: 2.4.0
   resolution: "@noble/hashes@npm:2.4.0"
   checksum: 10c0/f5820a38c52886073a69722a030688ad188bbacb822d01554545371259961c2b916266c57c013c2ce5a0d78aec977142fc68fd2a79be4c97b0644fcee9bb35f6
+  languageName: node
+  linkType: hard
+
+"@noble/post-quantum@npm:0.7.1":
+  version: 0.7.1
+  resolution: "@noble/post-quantum@npm:0.7.1"
+  dependencies:
+    "@noble/ciphers": "npm:2.4.0"
+    "@noble/curves": "npm:2.4.0"
+    "@noble/hashes": "npm:2.4.0"
+  checksum: 10c0/8e9014875a0e3b20b6d0f513f3f721d09a3f8c143765f241036b04b1fa003deca82558efd4021e776b178635373a98609588d0ff395579c082da5b2debec17ea
   languageName: node
   linkType: hard
 
@@ -811,6 +860,13 @@ __metadata:
   dependencies:
     minipass: "npm:^7.1.2"
   checksum: 10c0/5aad75ab0090b8266069c9aabe582c021ae53eb33c6c691054a13a45db3b4f91a7fb1bd79151e6b4e9e9a86727b522527c0a06ec7d45206b745d54cd3097bcec
+  languageName: node
+  linkType: hard
+
+"mlkem@npm:^2.7.0":
+  version: 2.7.2
+  resolution: "mlkem@npm:2.7.2"
+  checksum: 10c0/1e950da7fe4f57e11ab7ad6e3fcfd811acbf8c762170bf6add9af30e4fd1915f9aa1281249a2be2959cbf136490a0d879619999b9d0ddf3f2f034a75f19dedc3
   languageName: node
   linkType: hard
 

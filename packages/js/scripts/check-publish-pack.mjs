@@ -57,6 +57,18 @@ function main() {
     console.error('[check-publish-pack] npm pack listed no files (unexpected)')
     process.exit(1)
   }
+  if (!files.includes('dist/cli.js')) {
+    console.error('[check-publish-pack] CLI executable is missing from the package')
+    process.exit(1)
+  }
+  const cli = spawnSync(process.execPath, ['dist/cli.js', '--help'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  if (cli.status !== 0 || !cli.stdout.includes('did quantum verify-signature')) {
+    console.error('[check-publish-pack] CLI executable did not run successfully')
+    process.exit(1)
+  }
   const violations = []
   for (const rel of files) {
     if (ALLOWED_ROOT.has(rel)) continue

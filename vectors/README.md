@@ -3,6 +3,7 @@ Shared crypto/DID parity fixtures for `packages/js` and `packages/swift` tests (
 | File | Schema | Notes |
 | --- | --- | --- |
 | `crypto-parity.vectors.json` | `identity-crypto-parity-v1` | Cross-SDK golden bytes; `wireDomains` mirrors package-default `identity.*` HKDF/ECDH strings and a generic `resource` app method. |
+| `quantum-experimental.vectors.json` | `quantum-experimental-v1` | Public mnemonic and expected experimental DID and display; copied to the Swift test bundle. |
 
 Parity tests call `configureCryptoParityWireProfile()` (reads `wireDomains` from this JSON).
 

@@ -303,6 +303,10 @@ const swiftPath = join(repoRoot, 'packages/swift/Tests/DIDTests/Resources/crypto
 
 writeFileSync(vectorsPath, `${JSON.stringify(doc, null, 2)}\n`)
 copyFileSync(vectorsPath, swiftPath)
+copyFileSync(
+  join(repoRoot, 'vectors/quantum-experimental.vectors.json'),
+  join(repoRoot, 'packages/swift/Tests/DIDTests/Resources/quantum-experimental.vectors.json')
+)
 
 console.log(`Wrote ${vectorsPath}`)
 console.log(`Copied ${swiftPath}`)

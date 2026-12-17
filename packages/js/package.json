@@ -23,6 +23,7 @@
     "url": "git+https://github.com/local-hosting/did.git",
     "directory": "packages/js"
   },
+  "bin": "./dist/cli.js",
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",
     "access": "public"
@@ -82,6 +83,11 @@
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js",
       "default": "./dist/testing/index.js"
+    },
+    "./experimental/quantum": {
+      "types": "./dist/experimental/quantum.d.ts",
+      "import": "./dist/experimental/quantum.js",
+      "default": "./dist/experimental/quantum.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -91,7 +97,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli.js', 0o755)\"",
     "prepublishOnly": "node scripts/sync-package-legal.mjs && yarn build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -104,8 +110,11 @@
     "check": "yarn check:vn && yarn check:audit && yarn build && yarn typecheck && yarn check:exports && yarn sync:legal && yarn check:pack && yarn check:dist-browser && yarn test"
   },
   "dependencies": {
+    "@hpke/core": "1.10.1",
+    "@hpke/hybridkem-x-wing": "0.7.1",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
+    "@noble/post-quantum": "0.7.1",
     "@scure/base": "2.4.0",
     "@scure/bip39": "2.4.0"
   },

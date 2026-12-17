@@ -2,11 +2,19 @@
 
 Vendor-neutral decentralized identity for **secp256k1**: DID methods, resolution, JWT (ES256K), and pluggable display. Downstream apps own method names, HKDF `info`, ECDH salt, and nickname wordlists.
 
+## Post-quantum interoperability experiment
+
+The [experimental hybrid profile](spec/quantum-experimental.md) tests
+deterministic identities, dual signatures and X-Wing HPKE across Node and Swift.
+It is **not production-ready**. Existing secp256k1 APIs are not post-quantum
+secure.
+
 ## Specifications
 
 | Topic | Document |
 | --- | --- |
 | Entity-signing methods (`did:<app-method>:z…`) | [spec/entity-signing-method.md](spec/entity-signing-method.md) |
+| Experimental hybrid profile | [spec/quantum-experimental.md](spec/quantum-experimental.md) |
 | Parse vs verify (auth) | [SECURITY.md](../SECURITY.md) |
 | Shared golden bytes (`identity-crypto-parity-v1`) | [../vectors/README.md](../vectors/README.md) |
 
