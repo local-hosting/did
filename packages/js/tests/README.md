@@ -6,7 +6,7 @@ These tests are the **release gate** for vendor-neutral DID behavior. Downstream
 | --- | --- |
 | `parity/` | `identity-crypto-parity-v1` on repo `vectors/` |
 | `jwt/` | ES256K mint/verify, expiry, security regressions |
-| `crypto/` | Keys, recipient crypto, shared-key AES-GCM (`symmetric-aead`), encrypt wire edge cases |
+| `crypto/` | Keys, recipient crypto, shared-key AES-GCM (`symmetric-aead`), Shamir split/combine, encrypt wire edge cases |
 | `methods/` | `did:key`, `did:jwk`, entity-signing |
 | `security/` | Parse/auth boundaries, JWK parity, resolver |
 | `compliance/` | Resolution shape, entity ↔ did:key bridge |

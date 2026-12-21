@@ -66,6 +66,19 @@ const plain = await decryptWithSharedKey(key, boxed, optionalAadBytes)
 
 Wire shape: `SharedKeyCiphertext` (`v`, `iv`, `ct`, optional `aad`). Tests: `packages/js/tests/crypto/symmetric-aead.test.ts`.
 
+## 3b. Shamir split and combine
+
+Split opaque secret bytes. Apps choose who holds each share. Any `threshold` shares reconstruct the secret.
+
+```ts
+import { combineShares, splitSecret } from '@local-hosting/did/crypto'
+
+const shares = splitSecret(secretBytes, 2, 3)
+const restored = combineShares([shares[0], shares[2]])
+```
+
+Tests: `packages/js/tests/crypto/shamir.test.ts`.
+
 ## 4. Resolution and auth paths
 
 ```ts

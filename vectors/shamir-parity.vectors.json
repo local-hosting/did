@@ -1,0 +1,23 @@
+{
+  "schema": "shamir-parity-v1",
+  "secretHex": "6d656d6265722d656e74726f70792d3136",
+  "threshold": 2,
+  "shares": [
+    {
+      "index": 1,
+      "threshold": 2,
+      "valueHex": "495a713858a4fed1d35aff9ef2617a60e2"
+    },
+    {
+      "index": 2,
+      "threshold": 2,
+      "valueHex": "251b55d61fc590160f2873966f49839385"
+    },
+    {
+      "index": 3,
+      "threshold": 2,
+      "valueHex": "0124498c221343a2b206fe67ed51d4c251"
+    }
+  ],
+  "combineIndexes": [1, 3]
+}
