@@ -138,4 +138,24 @@ struct JWTUtilsTests {
     #expect(!parsed.valid)
     #expect(parsed.error?.contains("did claim must equal sub") == true)
   }
+
+  @Test
+  func jsonValueKeepsIntegersExactAtInt64Bounds() throws {
+    let json = Data("[9223372036854775807, 9223372036854775808, -9223372036854775808, 1e300, 1.0]".utf8)
+    let raw = try #require(JSONSerialization.jsonObject(with: json) as? [Any])
+    let values = raw.compactMap { JSONValue(jsonObject: $0) }
+    #expect(values.map(\.asInt) == [Int.max, nil, Int.min, nil, 1])
+    #expect(values.map(\.asUnixSeconds) == [Int.max, nil, Int.min, nil, 1])
+    #expect(JSONValue.double(9_223_372_036_854_775_808).asUnixSeconds == nil)
+    #expect(JSONValue.double(.nan).asUnixSeconds == nil)
+    #expect(JSONValue.double(1.5).asUnixSeconds == nil)
+  }
+
+  @Test
+  func jsonValueDoesNotReadZeroOrOneAsBool() throws {
+    let raw = try #require(JSONSerialization.jsonObject(with: Data("[0, 1, true, false]".utf8)) as? [Any])
+    #expect(raw.compactMap { JSONValue(jsonObject: $0) } == [.int(0), .int(1), .bool(true), .bool(false)])
+    #expect(JSONValue(jsonObject: true) == .bool(true))
+    #expect(JSONValue(jsonObject: 1) == .int(1))
+  }
 }
