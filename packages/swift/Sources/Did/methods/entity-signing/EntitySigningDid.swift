@@ -8,7 +8,8 @@ public func isValidSigningMultibaseKey(_ multibaseKey: String) -> Bool {
   let trimmed = multibaseKey.trimmingCharacters(in: .whitespacesAndNewlines)
   guard trimmed.hasPrefix("z") || trimmed.hasPrefix("Z") else { return false }
   let body = String(trimmed.dropFirst())
-  guard body.count >= minSigningMultibaseBodyLen else { return false }
+  // Cap length before base58 decode, which is quadratic (CPU DoS).
+  guard body.count >= minSigningMultibaseBodyLen, body.count <= maxSigningMultibaseBodyLen else { return false }
   let range = NSRange(body.startIndex..., in: body)
   guard base58BodyPattern.firstMatch(in: body, range: range) != nil else { return false }
   return Data(base58Encoded: body) != nil

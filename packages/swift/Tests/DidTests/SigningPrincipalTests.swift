@@ -21,6 +21,15 @@ struct SigningPrincipalTests {
     }
   }
 
+  @Test("rejects DIDs whose key body exceeds the multibase cap")
+  func rejectsOversizedMultibaseBody() throws {
+    try WireTestScope.withEntitySigningRegistry(CreateEntitySigningRegistryOptions(methods: ["user"])) {
+      let atCap = "did:user:z" + String(repeating: "2", count: maxSigningMultibaseBodyLen)
+      #expect(parseEntitySigningDid(atCap) != nil)
+      #expect(parseEntitySigningDid(atCap + "2") == nil)
+    }
+  }
+
   @Test("entitySigningDid matches principal")
   func entitySigningDidMatchesPrincipal() throws {
     try WireTestScope.withEntitySigningRegistry(CreateEntitySigningRegistryOptions(methods: ["user"])) {

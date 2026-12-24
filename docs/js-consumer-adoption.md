@@ -1,6 +1,6 @@
 # TypeScript consumer adoption
 
-Install `@local-hosting/did` from **npmjs** (public). Node **≥ 26**. GitHub Packages mirror: org token + `publish-packages` workflow — see [npm-publish.md](./npm-publish.md).
+Install `@local-hosting/did` from **npmjs** (public). Node **≥ 26.15.1**. GitHub Packages mirror: org token + `publish-packages` workflow — see [npm-publish.md](./npm-publish.md).
 
 ## 1. Entity-signing registry (required for app methods)
 

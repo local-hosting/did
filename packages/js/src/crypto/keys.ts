@@ -273,10 +273,26 @@ export class PrivateKey {
   }
 
   /**
-   * Decrypt a message. Wire format: [scheme_id][payload].
-   * 0x01 = ECDH+AES-GCM ([ephemeral 33][nonce 12][ciphertext]).
+   * Decrypt a UTF-8 text message. Throws when the plaintext is not valid UTF-8 —
+   * use {@link PrivateKey.decryptToBytes} for binary payloads.
    */
   async decrypt(encryptedMessage: string): Promise<string> {
+    const plaintext = await this.decryptToBytes(encryptedMessage)
+    try {
+      return utf8Decode(plaintext)
+    } catch {
+      throw createError(
+        'CRYPTO_DECRYPT',
+        'Decryption failed: plaintext is not valid UTF-8; use decryptToBytes for binary payloads'
+      )
+    }
+  }
+
+  /**
+   * Decrypt a message to raw bytes. Wire format: [scheme_id][payload].
+   * 0x01 = ECDH+AES-GCM ([ephemeral 33][nonce 12][ciphertext]).
+   */
+  async decryptToBytes(encryptedMessage: string): Promise<Uint8Array> {
     try {
       if (!encryptedMessage || encryptedMessage.length === 0) {
         throw createError('CRYPTO_EMPTY', 'Empty encrypted message')
@@ -333,7 +349,7 @@ export class PrivateKey {
           ciphertextBytes
         )
 
-        return utf8Decode(new Uint8Array(plaintext))
+        return new Uint8Array(plaintext)
       }
 
       throw createError(

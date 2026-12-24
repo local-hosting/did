@@ -23,7 +23,7 @@ if (!nodeVer || !yarnVer) {
   fail('toolchain.json must set "node" and "yarn"')
 }
 
-const nodeMajor = String(nodeVer).split('.')[0]
+const nodeFloor = String(nodeVer).replace(/^\D+/, '')
 const yarnExpected = String(yarnVer)
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
@@ -36,8 +36,8 @@ if (!pmMatch || pmMatch[1] !== yarnExpected) {
 
 if (pkg.engines?.node) {
   const eng = String(pkg.engines.node)
-  if (!eng.includes(nodeMajor)) {
-    fail(`engines.node "${eng}" does not include major ${nodeMajor}`)
+  if (eng !== `>=${nodeFloor}`) {
+    fail(`engines.node "${eng}" expected >=${nodeFloor}`)
   }
 }
 

@@ -24,6 +24,14 @@ struct ShamirTests {
     }
   }
 
+  @Test("combines shares whose values are Data slices")
+  func combinesSlicedValues() throws {
+    let shares = try splitSecret(secret: secret, threshold: 2, shareCount: 2).map { share in
+      ShamirShare(index: share.index, threshold: share.threshold, value: (Data([9, 9]) + share.value).dropFirst(2))
+    }
+    #expect(try combineShares(shares) == secret)
+  }
+
   @Test("combines the golden share fixture")
   func combinesGoldenFixture() throws {
     let url = Bundle.module.url(forResource: "shamir-parity.vectors", withExtension: "json")

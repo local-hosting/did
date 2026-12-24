@@ -14,6 +14,7 @@ export { generateSecureRandom, generateSecureRandomHex } from './random.js'
 export {
   coercePrivateKeyInput,
   decryptFromSender,
+  decryptFromSenderToBytes,
   encryptForRecipient,
   publicKeyFromRecipientInput
 } from './recipient-crypto.js'
