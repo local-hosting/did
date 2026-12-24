@@ -90,6 +90,18 @@ private func decodeCtBase64(_ value: String, label: String) throws -> Data {
   return try decodeRequiredBase64(field: "ct", value: value, label: label)
 }
 
+/// True when `ciphertext` is a `{ iv, ct, tag }` AES-GCM wire object with valid field lengths.
+public func isSharedKeyCiphertext(_ ciphertext: SharedKeyCiphertext) -> Bool {
+  do {
+    let iv = try decodeRequiredBase64(field: "iv", value: ciphertext.iv, label: "SharedKeyCiphertext")
+    _ = try decodeCtBase64(ciphertext.ct, label: "SharedKeyCiphertext")
+    let tag = try decodeRequiredBase64(field: "tag", value: ciphertext.tag, label: "SharedKeyCiphertext")
+    return iv.count == SharedKeyAead.ivLength && tag.count == SharedKeyAead.tagLength
+  } catch {
+    return false
+  }
+}
+
 /// AES-256-GCM encrypt to raw IV + combined ciphertext/tag bytes.
 public func encryptSharedKeyBytes(
   key: Data,

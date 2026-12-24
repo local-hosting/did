@@ -12,6 +12,17 @@ export { compressedPublicKeyFromJwk } from './jwk-parity.js'
 export { addMulticodecPrefix, removeMulticodecPrefix } from './multicodec.js'
 export { generateSecureRandom, generateSecureRandomHex } from './random.js'
 export {
+  englishBip39Wordlist,
+  englishMnemonicToEntropy,
+  entropyToEnglishMnemonic,
+  generateEnglishMnemonic,
+  isEnglishBip39Word,
+  mnemonicToSeed,
+  validateEnglishMnemonic
+} from './bip39.js'
+export { pbkdf2Sha256 } from './pbkdf2.js'
+export { sha256Bytes, sha256Hex } from './sha256.js'
+export {
   coercePrivateKeyInput,
   decryptFromSender,
   decryptFromSenderToBytes,
@@ -28,7 +39,8 @@ export {
   decryptWithSharedKey,
   decryptWithSharedKeyToBytes,
   encryptSharedKeyBytes,
-  encryptWithSharedKey
+  encryptWithSharedKey,
+  isSharedKeyCiphertext
 } from './symmetric-aead.js'
 export { hkdfSha256 } from './hkdf.js'
 export { combineShares, splitSecret } from './shamir.js'

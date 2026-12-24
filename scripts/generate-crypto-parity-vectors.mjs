@@ -10,14 +10,13 @@ import { copyFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Buffer } from 'buffer'
-import { mnemonicToSeed } from '@scure/bip39'
-import { wordlist } from '@scure/bip39/wordlists/english.js'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(repoRoot, 'packages/js/dist')
 
 const { PrivateKey, PublicKey, buildEcdhAesGcmWireBase64, deriveSigningPrivateKeyFromSeed } =
   await import(join(dist, 'crypto/keys.js'))
+const { mnemonicToSeed } = await import(join(dist, 'crypto/bip39.js'))
 const { configureEcdhWireDomains } = await import(join(dist, 'crypto/ecdh-wire-domains.js'))
 const { addMulticodecPrefix } = await import(join(dist, 'crypto/multicodec.js'))
 const {
@@ -100,7 +99,7 @@ const ENCRYPT_MESSAGES = [
 ]
 
 async function keysFromMnemonic(mnemonic) {
-  const seed = Buffer.from(await mnemonicToSeed(mnemonic, '', wordlist))
+  const seed = Buffer.from(mnemonicToSeed(mnemonic))
   const privateKeyBuffer = deriveSigningPrivateKeyFromSeed(seed, 'user', hkdfSalt)
   const privateKey = new PrivateKey(privateKeyBuffer)
   const publicKey = await privateKey.toPublicKey()

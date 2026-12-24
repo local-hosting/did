@@ -259,6 +259,12 @@ public func buildEcdhAesGcmWireBase64(
   return combined.base64EncodedString()
 }
 
+/// Cryptographically secure random bytes. Never falls back to an insecure RNG.
+public func generateSecureRandom(_ count: Int) -> Data {
+  precondition(count > 0 && count <= 65536, "Random bytes length must be an integer from 1 to 65536")
+  return didSecureRandomBytes(count)
+}
+
 func didSecureRandomBytes(_ count: Int) -> Data {
   precondition(count > 0)
   var bytes = Data(count: count)
