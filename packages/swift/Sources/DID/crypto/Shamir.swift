@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 /// One Shamir share of a secret byte string. Index is 1–255.
 public struct ShamirShare: Sendable, Equatable {
@@ -85,12 +84,7 @@ private func evalPolynomial(_ coefficients: [UInt8], x: UInt8) -> UInt8 {
 }
 
 private func secureRandomBytes(_ count: Int) throws -> [UInt8] {
-  var bytes = [UInt8](repeating: 0, count: count)
-  let status = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
-  if status != errSecSuccess {
-    throw ShamirError.secret
-  }
-  return bytes
+  Array(didSecureRandomBytes(count))
 }
 
 private func assertShare(_ share: ShamirShare) throws {

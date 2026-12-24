@@ -85,11 +85,9 @@ public enum JWTUtils {
   }
 
   public static func generateChallengeNonce() -> String {
-    var bytes = [UInt8](repeating: 0, count: 10)
-    let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-    precondition(status == errSecSuccess, "SecRandomCopyBytes failed for challenge nonce")
+    let bytes = didSecureRandomBytes(10)
     let ms = Int64(Date().timeIntervalSince1970 * 1000)
-    return "\(ms)-\(Data(bytes).hexString)"
+    return "\(ms)-\(bytes.hexString)"
   }
 
   private static func assertChallengeFieldSafe(label: String, value: String) throws {

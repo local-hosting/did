@@ -10,7 +10,7 @@ import {
   utf8Decode,
   utf8Encode
 } from '../platform/bytes.js'
-import type { SharedKeyCiphertext } from '../types/crypto.js'
+import type { SharedKeyCiphertext, SharedKeyCiphertextBytes } from '../types/crypto.js'
 
 const AES_GCM_IV_LENGTH = 12
 const AES_GCM_TAG_LENGTH_BYTES = 16
@@ -75,7 +75,7 @@ function isCryptoCodeError(error: unknown): error is Error & { code: string } {
 function parseSharedKeyCiphertext(
   ciphertext: SharedKeyCiphertext,
   label: string
-): { iv: Uint8Array; ct: Uint8Array; tag: Uint8Array } {
+): SharedKeyCiphertextBytes {
   const iv = decodeRequiredBase64('iv', ciphertext.iv, label)
   const ct = decodeCtBase64(ciphertext.ct, label)
   const tag = decodeRequiredBase64('tag', ciphertext.tag, label)
@@ -90,17 +90,42 @@ function parseSharedKeyCiphertext(
     )
   }
 
-  return { iv, ct, tag }
+  const combined = new Uint8Array(ct.length + tag.length)
+  combined.set(ct, 0)
+  combined.set(tag, ct.length)
+  return { iv, ciphertext: combined }
+}
+
+function assertSharedKeyCiphertextBytes(payload: SharedKeyCiphertextBytes): void {
+  if (!(payload.iv instanceof Uint8Array) || payload.iv.byteLength !== AES_GCM_IV_LENGTH) {
+    throw createError('CRYPTO_SHARED_IV', `IV must be exactly ${AES_GCM_IV_LENGTH} bytes`)
+  }
+  if (!(payload.ciphertext instanceof Uint8Array) || payload.ciphertext.byteLength < AES_GCM_TAG_LENGTH_BYTES) {
+    throw createError(
+      'CRYPTO_SHARED_TAGLEN',
+      `Ciphertext must include a ${AES_GCM_TAG_LENGTH_BYTES}-byte auth tag`
+    )
+  }
+}
+
+async function importAesGcmKey(keyBytes: Uint8Array, usage: 'encrypt' | 'decrypt'): Promise<CryptoKey> {
+  return globalThis.crypto.subtle.importKey(
+    'raw',
+    keyBytes as BufferSource,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    [usage]
+  )
 }
 
 /**
- * AES-256-GCM encrypt using a shared 32-byte key.
+ * AES-256-GCM encrypt to raw IV + combined ciphertext/tag bytes.
  */
-export async function encryptWithSharedKey(
+export async function encryptSharedKeyBytes(
   key: Uint8Array,
   plaintext: string | Uint8Array,
   aad?: Uint8Array
-): Promise<SharedKeyCiphertext> {
+): Promise<SharedKeyCiphertextBytes> {
   const keyBytes = toKeyBytes(key)
   const aadBuf = aadBytes(aad)
   const messageBuffer = plaintextBytes(plaintext)
@@ -108,15 +133,7 @@ export async function encryptWithSharedKey(
   try {
     const iv = new Uint8Array(AES_GCM_IV_LENGTH)
     globalThis.crypto.getRandomValues(iv)
-
-    const cryptoKey = await globalThis.crypto.subtle.importKey(
-      'raw',
-      keyBytes as BufferSource,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt']
-    )
-
+    const cryptoKey = await importAesGcmKey(keyBytes, 'encrypt')
     const combined = new Uint8Array(
       await globalThis.crypto.subtle.encrypt(
         {
@@ -129,25 +146,67 @@ export async function encryptWithSharedKey(
         messageBuffer as BufferSource
       )
     )
-
     if (combined.byteLength < AES_GCM_TAG_LENGTH_BYTES) {
       throw createError('CRYPTO_SHARED_ENCRYPT', 'AES-GCM output shorter than auth tag')
     }
-
-    const ct = combined.subarray(0, combined.byteLength - AES_GCM_TAG_LENGTH_BYTES)
-    const tag = combined.subarray(combined.byteLength - AES_GCM_TAG_LENGTH_BYTES)
-
-    return {
-      iv: encodeBytesToBase64(iv),
-      ct: encodeBytesToBase64(ct),
-      tag: encodeBytesToBase64(tag)
-    }
+    return { iv, ciphertext: combined }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
     if (isCryptoCodeError(error)) {
       throw error
     }
     throw createError('CRYPTO_SHARED_ENCRYPT', `Shared-key encryption failed: ${errorMessage}`)
+  }
+}
+
+/**
+ * Decrypt a payload produced by {@link encryptSharedKeyBytes}.
+ */
+export async function decryptSharedKeyBytes(
+  key: Uint8Array,
+  payload: SharedKeyCiphertextBytes,
+  aad?: Uint8Array
+): Promise<Uint8Array> {
+  const keyBytes = toKeyBytes(key)
+  const aadBuf = aadBytes(aad)
+  assertSharedKeyCiphertextBytes(payload)
+
+  try {
+    const cryptoKey = await importAesGcmKey(keyBytes, 'decrypt')
+    const plaintext = await globalThis.crypto.subtle.decrypt(
+      {
+        name: 'AES-GCM',
+        iv: payload.iv as BufferSource,
+        tagLength: 128,
+        additionalData: aadBuf as BufferSource
+      },
+      cryptoKey,
+      payload.ciphertext as BufferSource
+    )
+    return new Uint8Array(plaintext)
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    if (isCryptoCodeError(error)) {
+      throw error
+    }
+    throw createError('CRYPTO_SHARED_DECRYPT', `Shared-key decryption failed: ${errorMessage}`)
+  }
+}
+
+/**
+ * AES-256-GCM encrypt using a shared 32-byte key.
+ */
+export async function encryptWithSharedKey(
+  key: Uint8Array,
+  plaintext: string | Uint8Array,
+  aad?: Uint8Array
+): Promise<SharedKeyCiphertext> {
+  const boxed = await encryptSharedKeyBytes(key, plaintext, aad)
+  const tagStart = boxed.ciphertext.byteLength - AES_GCM_TAG_LENGTH_BYTES
+  return {
+    iv: encodeBytesToBase64(boxed.iv),
+    ct: encodeBytesToBase64(boxed.ciphertext.subarray(0, tagStart)),
+    tag: encodeBytesToBase64(boxed.ciphertext.subarray(tagStart))
   }
 }
 
@@ -159,42 +218,7 @@ export async function decryptWithSharedKeyToBytes(
   ciphertext: SharedKeyCiphertext,
   aad?: Uint8Array
 ): Promise<Uint8Array> {
-  const keyBytes = toKeyBytes(key)
-  const aadBuf = aadBytes(aad)
-  const { iv, ct, tag } = parseSharedKeyCiphertext(ciphertext, 'SharedKeyCiphertext')
-
-  const combined = new Uint8Array(ct.length + tag.length)
-  combined.set(ct, 0)
-  combined.set(tag, ct.length)
-
-  try {
-    const cryptoKey = await globalThis.crypto.subtle.importKey(
-      'raw',
-      keyBytes as BufferSource,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['decrypt']
-    )
-
-    const plaintext = await globalThis.crypto.subtle.decrypt(
-      {
-        name: 'AES-GCM',
-        iv: iv as BufferSource,
-        tagLength: 128,
-        additionalData: aadBuf as BufferSource
-      },
-      cryptoKey,
-      combined as BufferSource
-    )
-
-    return new Uint8Array(plaintext)
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error)
-    if (isCryptoCodeError(error)) {
-      throw error
-    }
-    throw createError('CRYPTO_SHARED_DECRYPT', `Shared-key decryption failed: ${errorMessage}`)
-  }
+  return decryptSharedKeyBytes(key, parseSharedKeyCiphertext(ciphertext, 'SharedKeyCiphertext'), aad)
 }
 
 /**

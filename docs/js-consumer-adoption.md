@@ -64,7 +64,17 @@ const boxed = await encryptWithSharedKey(key, plaintext, optionalAadBytes)
 const plain = await decryptWithSharedKey(key, boxed, optionalAadBytes)
 ```
 
-Wire shape: `SharedKeyCiphertext` (`v`, `iv`, `ct`, optional `aad`). Tests: `packages/js/tests/crypto/symmetric-aead.test.ts`.
+Wire shape: `SharedKeyCiphertext` (`iv`, `ct`, `tag` as base64). For on-disk framing, use the binary pair so callers do not round-trip base64:
+
+```ts
+import { decryptSharedKeyBytes, encryptSharedKeyBytes, hkdfSha256 } from '@local-hosting/did/crypto'
+
+const rawKey = hkdfSha256(ikm, saltBytes, infoBytes, 32) // salt/info stay app-owned
+const boxed = await encryptSharedKeyBytes(rawKey, plaintextBytes, optionalAadBytes)
+const plain = await decryptSharedKeyBytes(rawKey, boxed, optionalAadBytes)
+```
+
+`SharedKeyCiphertextBytes.ciphertext` is WebCrypto combined bytes (`ciphertext || tag`). Tests: `packages/js/tests/crypto/symmetric-aead.test.ts`, `packages/js/tests/crypto/hkdf.test.ts`.
 
 ## 3b. Shamir split and combine
 
@@ -77,7 +87,7 @@ const shares = splitSecret(secretBytes, 2, 3)
 const restored = combineShares([shares[0], shares[2]])
 ```
 
-Tests: `packages/js/tests/crypto/shamir.test.ts`.
+Runnable demo: `yarn example:js:vault` and the vault card in `yarn example:js:browser` (IndexedDB · sessionStorage · recovery copy). Tests: `packages/js/tests/crypto/shamir.test.ts`.
 
 ## 4. Resolution and auth paths
 

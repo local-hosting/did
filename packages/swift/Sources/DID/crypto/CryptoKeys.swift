@@ -1,6 +1,16 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
+#if canImport(Security)
 import Security
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
 
 public enum CryptoKeysError: Error {
   case seedTooShort
@@ -24,7 +34,7 @@ public func deriveEcdhAesGcmSymmetricKey(
   let ikm = shared.count > 1 ? shared.dropFirst() : shared
   var info = ecdhAesGcmHkdfInfoData()
   info.append(ephemeralPublicKey)
-  return HKDF<CryptoKit.SHA256>.deriveKey(
+  return HKDF<SHA256>.deriveKey(
     inputKeyMaterial: SymmetricKey(data: ikm),
     salt: ecdhAesGcmHkdfSaltData(),
     info: info,
@@ -158,14 +168,7 @@ public final class PrivateKey: @unchecked Sendable, CustomReflectable {
   }
 
   private static func secureRandomBytes(length: Int) -> Data {
-    var bytes = Data(count: length)
-    let result = bytes.withUnsafeMutableBytes {
-      SecRandomCopyBytes(kSecRandomDefault, length, $0.baseAddress!)
-    }
-    if result == errSecSuccess {
-      return bytes
-    }
-    return Data((0..<length).map { _ in UInt8.random(in: 0...255) })
+    didSecureRandomBytes(length)
   }
 
   /// Decrypt a UTF-8 text message. Throws on binary plaintext — use `decryptToBytes(_:)`.
@@ -255,3 +258,33 @@ public func buildEcdhAesGcmWireBase64(
   combined.append(sealed.tag)
   return combined.base64EncodedString()
 }
+
+func didSecureRandomBytes(_ count: Int) -> Data {
+  precondition(count > 0)
+  var bytes = Data(count: count)
+  let filled = bytes.withUnsafeMutableBytes { buf -> Bool in
+    guard let base = buf.baseAddress else { return false }
+    #if canImport(Security)
+    return SecRandomCopyBytes(kSecRandomDefault, count, base) == errSecSuccess
+    #else
+    return fillUrandom(base, count)
+    #endif
+  }
+  precondition(filled, "secure random failed")
+  return bytes
+}
+
+#if !canImport(Security)
+private func fillUrandom(_ dest: UnsafeMutableRawPointer, _ count: Int) -> Bool {
+  let fd = open("/dev/urandom", O_RDONLY)
+  guard fd >= 0 else { return false }
+  defer { _ = close(fd) }
+  var filled = 0
+  while filled < count {
+    let n = read(fd, dest.advanced(by: filled), count - filled)
+    if n <= 0 { return false }
+    filled += n
+  }
+  return true
+}
+#endif

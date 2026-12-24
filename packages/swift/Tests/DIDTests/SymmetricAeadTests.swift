@@ -69,4 +69,14 @@ struct SymmetricAeadTests {
       try decryptWithSharedKey(key: key, ciphertext: bad)
     }
   }
+
+  @Test("round-trips binary bytes payload")
+  func roundTripSharedKeyBytes() throws {
+    let plain = Data([0, 255, 1, 2, 3])
+    let boxed = try encryptSharedKeyBytes(key: key, plaintext: plain, aad: aad)
+    #expect(boxed.iv.count == 12)
+    #expect(boxed.ciphertext.count >= 16)
+    let out = try decryptSharedKeyBytes(key: key, payload: boxed, aad: aad)
+    #expect(out == plain)
+  }
 }

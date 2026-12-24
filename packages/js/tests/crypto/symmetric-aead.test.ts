@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { decryptWithSharedKey, encryptWithSharedKey } from '../../src/crypto/symmetric-aead.js'
+import {
+  decryptSharedKeyBytes,
+  decryptWithSharedKey,
+  encryptSharedKeyBytes,
+  encryptWithSharedKey
+} from '../../src/crypto/symmetric-aead.js'
 import { allocBytes, utf8Encode } from '../../src/platform/bytes.js'
 
 describe('encryptWithSharedKey / decryptWithSharedKey', () => {
@@ -49,6 +54,33 @@ describe('encryptWithSharedKey / decryptWithSharedKey', () => {
     const enc = await encryptWithSharedKey(key, 'x')
     await expect(
       decryptWithSharedKey(key, { ...enc, iv: btoa(String.fromCharCode(1, 2, 3)) })
+    ).rejects.toMatchObject({ code: 'CRYPTO_SHARED_IV' })
+  })
+})
+
+describe('encryptSharedKeyBytes / decryptSharedKeyBytes', () => {
+  const key = allocBytes(32, 7)
+  const aad = utf8Encode('locker:did:subject:field-name')
+
+  it('round-trips binary plaintext with AAD', async () => {
+    const plain = new Uint8Array([0, 255, 254, 128, 1])
+    const boxed = await encryptSharedKeyBytes(key, plain, aad)
+    expect(boxed.iv.byteLength).toBe(12)
+    expect(boxed.ciphertext.byteLength).toBeGreaterThanOrEqual(16)
+    expect(await decryptSharedKeyBytes(key, boxed, aad)).toEqual(plain)
+  })
+
+  it('fails decrypt when AAD mismatches', async () => {
+    const boxed = await encryptSharedKeyBytes(key, 'secret', aad)
+    await expect(decryptSharedKeyBytes(key, boxed, utf8Encode('other'))).rejects.toMatchObject({
+      code: 'CRYPTO_SHARED_DECRYPT'
+    })
+  })
+
+  it('throws when IV length is wrong', async () => {
+    const boxed = await encryptSharedKeyBytes(key, 'x')
+    await expect(
+      decryptSharedKeyBytes(key, { iv: new Uint8Array([1, 2, 3]), ciphertext: boxed.ciphertext })
     ).rejects.toMatchObject({ code: 'CRYPTO_SHARED_IV' })
   })
 })

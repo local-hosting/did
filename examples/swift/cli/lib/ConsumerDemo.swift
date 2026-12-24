@@ -1,6 +1,12 @@
 import DID
 import Foundation
+#if canImport(Security)
 import Security
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
 
 /// Mirrors `examples/js/lib/consumer-demo.ts`.
 public enum ConsumerDemo {
@@ -49,11 +55,24 @@ public enum ConsumerDemo {
 
   public static func randomSeed32() throws -> Data {
     var seed = Data(count: 32)
-    let status = seed.withUnsafeMutableBytes { raw in
-      guard let base = raw.baseAddress else { return errSecParam }
-      return SecRandomCopyBytes(kSecRandomDefault, 32, base)
+    let filled = seed.withUnsafeMutableBytes { raw -> Bool in
+      guard let base = raw.baseAddress else { return false }
+      #if canImport(Security)
+      return SecRandomCopyBytes(kSecRandomDefault, 32, base) == errSecSuccess
+      #else
+      let fd = open("/dev/urandom", O_RDONLY)
+      guard fd >= 0 else { return false }
+      defer { _ = close(fd) }
+      var offset = 0
+      while offset < 32 {
+        let n = read(fd, base.advanced(by: offset), 32 - offset)
+        if n <= 0 { return false }
+        offset += n
+      }
+      return true
+      #endif
     }
-    guard status == errSecSuccess else { throw DemoError.randomBytesFailed }
+    guard filled else { throw DemoError.randomBytesFailed }
     return seed
   }
 
