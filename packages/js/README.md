@@ -2,7 +2,7 @@
 
 Vendor-neutral **secp256k1** DIDs: `did:key`, `did:jwk`, app **entity-signing** methods, resolution, ES256K JWT, optional display nicknames.
 
-Node **≥ 26**.
+Node **≥ 26.15.1** (earlier 26.x releases have a remotely triggerable `JSON.parse` memory bug, CVE-2026-143945).
 
 ## Install
 
