@@ -23,7 +23,7 @@ Vendor-neutral decentralized identity for **secp256k1**: DID methods, resolution
 | Export | Role |
 | --- | --- |
 | `@local-hosting/did` | Types, errors |
-| `/crypto` | Keys, ECDH wire, shared-key AES-GCM (JSON and bytes), HKDF-SHA256, Shamir split/combine, HKDF seed → signing key, multicodec |
+| `/crypto` | Keys, ECDH wire, shared-key AES-GCM (JSON and bytes), HKDF-SHA256, PBKDF2-SHA256, SHA-256, English BIP39, Shamir split/combine, HKDF seed → signing key, multicodec |
 | `/parse` | DID URI parse |
 | `/resolve` | DID Core–shaped resolution; `extractPublicKeyForAuth` |
 | `/methods/key` | `did:key` |

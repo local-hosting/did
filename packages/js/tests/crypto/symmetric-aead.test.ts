@@ -3,7 +3,8 @@ import {
   decryptSharedKeyBytes,
   decryptWithSharedKey,
   encryptSharedKeyBytes,
-  encryptWithSharedKey
+  encryptWithSharedKey,
+  isSharedKeyCiphertext
 } from '../../src/crypto/symmetric-aead.js'
 import { allocBytes, utf8Encode } from '../../src/platform/bytes.js'
 
@@ -82,5 +83,12 @@ describe('encryptSharedKeyBytes / decryptSharedKeyBytes', () => {
     await expect(
       decryptSharedKeyBytes(key, { iv: new Uint8Array([1, 2, 3]), ciphertext: boxed.ciphertext })
     ).rejects.toMatchObject({ code: 'CRYPTO_SHARED_IV' })
+  })
+
+  it('accepts a valid JSON wire object and rejects a short IV', async () => {
+    const boxed = await encryptWithSharedKey(key, 'wire')
+    expect(isSharedKeyCiphertext(boxed)).toBe(true)
+    expect(isSharedKeyCiphertext({ iv: 'AQID', ct: boxed.ct, tag: boxed.tag })).toBe(false)
+    expect(isSharedKeyCiphertext({ iv: boxed.iv, ct: boxed.ct })).toBe(false)
   })
 })

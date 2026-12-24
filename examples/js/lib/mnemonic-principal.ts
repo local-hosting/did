@@ -1,12 +1,15 @@
-import { generateMnemonic, mnemonicToSeed, validateMnemonic } from '@scure/bip39'
-import { wordlist } from '@scure/bip39/wordlists/english.js'
 import type { EntityKind } from '@local-hosting/did'
+import {
+  generateEnglishMnemonic,
+  mnemonicToSeed,
+  validateEnglishMnemonic
+} from '@local-hosting/did/crypto'
 import type { SigningPrincipal } from '@local-hosting/did/principal'
 import { createSigningPrincipalFromSeed } from '@local-hosting/did/principal'
 
 /** New 24-word English BIP39 phrase (256-bit entropy). */
 export function generateMnemonic24(): string {
-  return generateMnemonic(wordlist, 256)
+  return generateEnglishMnemonic(256)
 }
 
 export function normalizeMnemonicPhrase(raw: string): string {
@@ -21,7 +24,7 @@ export function mnemonicWordCount(mnemonic: string): number {
 
 export function assertValidMnemonic(mnemonic: string): void {
   const normalized = normalizeMnemonicPhrase(mnemonic)
-  if (!validateMnemonic(normalized, wordlist)) {
+  if (!validateEnglishMnemonic(normalized)) {
     throw new Error('Invalid BIP39 mnemonic (use 12–24 English words from the BIP39 list)')
   }
 }
@@ -29,7 +32,7 @@ export function assertValidMnemonic(mnemonic: string): void {
 export async function bip39SeedFromMnemonic(mnemonic: string): Promise<Uint8Array> {
   const normalized = normalizeMnemonicPhrase(mnemonic)
   assertValidMnemonic(normalized)
-  return new Uint8Array(await mnemonicToSeed(normalized, '', wordlist))
+  return mnemonicToSeed(normalized)
 }
 
 export async function createSigningPrincipalFromMnemonic(
