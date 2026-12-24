@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 /// AES-256-GCM payload under a shared 32-byte key (`encryptWithSharedKey`).
