@@ -90,6 +90,34 @@ struct JWTUtilsTests {
     }
   }
 
+  @Test("verifyDidJWT binds the signature to the issuer DID")
+  func verifyDidJWTBindsIssuer() async throws {
+    let url = try #require(Bundle.module.url(forResource: "crypto-parity.vectors", withExtension: "json"))
+    let vectors = try JSONDecoder().decode(JWTParityVectors.self, from: Data(contentsOf: url))
+    try await WireTestScope.withCryptoParityWireProfile(vectors.wireDomains) {
+      let row = try #require(vectors.identities.first)
+      let issuerKey = try PrivateKey(try #require(Data(hexString: row.privateKeyHex)))
+      let jwt = try await JWTUtils.createJWT(did: row.did, privateKey: issuerKey, audience: "svc-a")
+      #expect(await JWTUtils.verifyDidJWT(jwt, audience: "svc-a", subject: row.did).valid)
+      #expect(await !JWTUtils.verifyDidJWT(jwt, audience: "svc-b").valid)
+      #expect(await !JWTUtils.verifyDidJWT(jwt, audience: "").valid)
+
+      let otherKey = try PrivateKey(Data(repeating: 7, count: 32))
+      let forged = try await JWTUtils.createJWT(did: row.did, privateKey: otherKey, audience: "svc-a")
+      #expect(await !JWTUtils.verifyDidJWT(forged, audience: "svc-a").valid)
+    }
+  }
+
+  @Test("challenge fields reject every CR/LF form", arguments: ["a\nb", "a\rb", "a\r\nb"])
+  func challengeRejectsLineBreaks(value: String) {
+    #expect(throws: JWTError.self) {
+      try JWTUtils.generateChallengeMessage(context: .init(nonce: value))
+    }
+    #expect(throws: JWTError.self) {
+      try JWTUtils.generateChallengeMessage(context: .init(nonce: "n", additionalFields: ["Scope": value]))
+    }
+  }
+
   @Test("rejects did claim that disagrees with sub (S-M2)")
   func rejectsDidClaimMismatch() {
     let header: [String: Any] = ["alg": "ES256K", "typ": "JWT"]

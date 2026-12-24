@@ -93,7 +93,8 @@ public enum JWTUtils {
   }
 
   private static func assertChallengeFieldSafe(label: String, value: String) throws {
-    if value.contains("\r") || value.contains("\n") {
+    // Compare scalars: "\r\n" is a single Character, so a Character search misses it.
+    if value.unicodeScalars.contains(where: { $0 == "\r" || $0 == "\n" }) {
       throw JWTError.challengeFieldUnsafe(label)
     }
   }
@@ -225,6 +226,27 @@ public enum JWTUtils {
     return claims
   }
 
+  /// Verify a JWT with the key embedded in its own `iss` DID (parity with JS `verifyDidJWT`).
+  /// Prefer this over `verifyJWT(_:publicKey:)` for auth: it proves the issuer signed the token.
+  /// Supports `did:key`, `did:jwk`, and registered entity-signing methods.
+  public static func verifyDidJWT(
+    _ jwt: String,
+    audience: String,
+    subject: String? = nil
+  ) async -> JWTVerificationResult {
+    guard !audience.isEmpty else {
+      return JWTVerificationResult(valid: false, error: "verifyDidJWT requires a non-empty audience")
+    }
+    let parsed = parseJWT(jwt)
+    guard parsed.valid, let issuer = parsed.issuer else { return parsed }
+    guard let publicKey = try? extractPublicKeyForAuth(issuer) else {
+      return JWTVerificationResult(valid: false, error: "DID resolution failed: no key for issuer \(issuer)")
+    }
+    return await verifyJWT(jwt, publicKey: publicKey, audience: audience, subject: subject)
+  }
+
+  /// Verify a JWT against a caller-supplied key. `publicKey` must be the key of the token's `iss`
+  /// DID — this method does not check that link. Prefer `verifyDidJWT(_:audience:subject:)`.
   public static func verifyJWT(
     _ jwt: String,
     publicKey: PublicKey,

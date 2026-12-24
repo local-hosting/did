@@ -38,10 +38,12 @@ export function jwtVerifyCacheKey(
   options?: JWTVerifyOptions
 ): string {
   const vid = verifierCacheId(verifier)
-  if (!options?.audience && !options?.subject) {
+  if (options?.audience === undefined && options?.subject === undefined) {
     return `${vid}\0${jwt}`
   }
-  return `${vid}\0${jwt}\0aud:${options.audience ?? ''}\0sub:${options.subject ?? ''}`
+  // JSON keeps an empty-string binding distinct from an absent one (null).
+  const bindings = JSON.stringify([options.audience ?? null, options.subject ?? null])
+  return `${vid}\0${jwt}\0${bindings}`
 }
 
 export function getCachedVerification(cacheKey: string): JWTVerificationResult | null {

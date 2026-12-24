@@ -86,6 +86,18 @@ describe('jwt security regression', () => {
     expect(bad.error).toMatch(/audience mismatch/i)
   })
 
+  it('rejects empty audience or subject bindings after an unbound verification is cached', async () => {
+    const user = await loadParityJwtIdentity('alpha')
+    const audience = 'did:host:service-a'
+    const jwt = await JWTUtils.createJWT({ subject: user.did, audience, expiresIn: '1h' }, user.signer)
+    expect((await JWTUtils.verifyJWT(jwt, user.verifier)).valid).toBe(true)
+    expect((await JWTUtils.verifyJWT(jwt, user.verifier, { audience })).valid).toBe(true)
+
+    expect((await JWTUtils.verifyJWT(jwt, user.verifier, { audience: '' })).valid).toBe(false)
+    expect((await JWTUtils.verifyJWT(jwt, user.verifier, { subject: '' })).valid).toBe(false)
+    expect((await JWTUtils.verifyJWT(jwt, user.verifier, { audience, subject: '' })).valid).toBe(false)
+  })
+
   it('rejects did claim that disagrees with sub', () => {
     const now = Math.floor(Date.now() / 1000)
     const header = { alg: 'ES256K', typ: 'JWT' }
