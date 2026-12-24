@@ -10,7 +10,8 @@ public struct ShamirShare: Sendable, Equatable {
   public init(index: Int, threshold: Int, value: Data) {
     self.index = index
     self.threshold = threshold
-    self.value = value
+    // Copy so slices (non-zero startIndex) are safe to index from 0 in combineShares.
+    self.value = Data(value)
   }
 }
 

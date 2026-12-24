@@ -5,7 +5,8 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 export type ByteInput = Uint8Array | string
 
 const textEncoder = new TextEncoder()
-const textDecoder = new TextDecoder()
+/** Fatal: invalid UTF-8 throws instead of being silently replaced with U+FFFD. */
+const textDecoder = new TextDecoder('utf-8', { fatal: true })
 
 export function utf8Encode(value: string): Uint8Array {
   return textEncoder.encode(value)

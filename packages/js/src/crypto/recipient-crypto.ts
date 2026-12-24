@@ -42,6 +42,15 @@ export async function encryptForRecipient(
   return encryptAnonymousForRecipient(message, recipientPublicKey)
 }
 
+/** Open a UTF-8 text seal; throws on binary plaintext (use {@link decryptFromSenderToBytes}). */
 export async function decryptFromSender(encryptedMessage: string, privateKey: PrivateKey): Promise<string> {
   return privateKey.decryptFromSender(encryptedMessage)
+}
+
+/** Open a seal from {@link encryptForRecipient} to raw bytes (any plaintext encoding). */
+export async function decryptFromSenderToBytes(
+  encryptedMessage: string,
+  privateKey: PrivateKey
+): Promise<Uint8Array> {
+  return privateKey.decryptToBytes(encryptedMessage)
 }
