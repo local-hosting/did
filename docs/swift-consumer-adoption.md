@@ -2,15 +2,15 @@
 
 `packages/swift` implements the same `identity-crypto-parity-v1` contract as `packages/js` (see `swift test --package-path packages/swift`).
 
-## Local SPM path (sibling checkout)
+## Swift Package Manager
 
 ```swift
-// Package.swift (consumer app)
-.package(path: "../../local-hosting/did/packages/swift")
+.package(url: "https://github.com/local-hosting/did.git", from: "0.2.1")
 
-// target dependencies:
-.product(name: "Did", package: "Did")
+.product(name: "DID", package: "did")
 ```
+
+Path consumers can still use `packages/swift` or the repo root checkout.
 
 ## App wire profile
 

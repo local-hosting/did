@@ -12,7 +12,7 @@
     "build": "yarn workspace @local-hosting/did build",
     "typecheck": "yarn workspace @local-hosting/did typecheck",
     "test": "yarn workspace @local-hosting/did test",
-    "test:swift": "swift test --disable-xctest --package-path packages/swift",
+    "test:swift": "swift test --disable-xctest",
     "test:examples": "yarn build && yarn workspace @local-hosting/did test tests/demo/examples-smoke.test.ts",
     "test:examples:ci": "yarn workspace @local-hosting/did test tests/demo/examples-smoke.test.ts",
     "check:ci": "yarn verify:toolchain && yarn workspace @local-hosting/did check && yarn test:examples:ci",

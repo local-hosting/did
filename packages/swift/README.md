@@ -5,6 +5,8 @@ From **repo root**:
 ```bash
 yarn test:swift
 # or
+swift test --disable-xctest
+# nested path consumers:
 swift test --disable-xctest --package-path packages/swift
 ```
 

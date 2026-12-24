@@ -37,6 +37,8 @@ jobs:
               - '.yarnrc.yml'
             swift:
               - '.github/workflows/ci.yml'
+              - 'Package.swift'
+              - 'Package.resolved'
               - 'packages/swift/**'
               - 'examples/swift/**'
               - 'scripts/build-swift-examples.sh'
@@ -67,14 +69,17 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
+            .build
             packages/swift/.build
             examples/swift/cli/.build
             examples/swift/mac/.build
             ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-spm-${{ hashFiles('packages/swift/Package.swift', 'packages/swift/Package.resolved', 'examples/swift/cli/Package.swift', 'examples/swift/cli/Package.resolved', 'examples/swift/mac/Package.swift', 'examples/swift/mac/Package.resolved') }}
+          key: ${{ runner.os }}-spm-${{ hashFiles('Package.swift', 'Package.resolved', 'packages/swift/Package.swift', 'packages/swift/Package.resolved', 'examples/swift/cli/Package.swift', 'examples/swift/cli/Package.resolved', 'examples/swift/mac/Package.swift', 'examples/swift/mac/Package.resolved') }}
           restore-keys: |
             ${{ runner.os }}-spm-
       - name: Swift fixture smoke
+        run: swift test --disable-xctest
+      - name: Swift nested package smoke
         run: swift test --disable-xctest --package-path packages/swift
       - name: Swift consumer example CLI
         run: swift run --package-path examples/swift/cli identity
