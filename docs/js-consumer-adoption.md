@@ -74,7 +74,24 @@ const boxed = await encryptSharedKeyBytes(rawKey, plaintextBytes, optionalAadByt
 const plain = await decryptSharedKeyBytes(rawKey, boxed, optionalAadBytes)
 ```
 
-`SharedKeyCiphertextBytes.ciphertext` is WebCrypto combined bytes (`ciphertext || tag`). Tests: `packages/js/tests/crypto/symmetric-aead.test.ts`, `packages/js/tests/crypto/hkdf.test.ts`.
+`SharedKeyCiphertextBytes.ciphertext` is WebCrypto combined bytes (`ciphertext || tag`). Use `isSharedKeyCiphertext` to validate the JSON wire shape. Tests: `packages/js/tests/crypto/symmetric-aead.test.ts`, `packages/js/tests/crypto/hkdf.test.ts`.
+
+English BIP39, PBKDF2-SHA256, and SHA-256 also live on `/crypto`. Apps still own typed mnemonic prefixes, KDF salts, and iteration counts:
+
+```ts
+import {
+  generateEnglishMnemonic,
+  mnemonicToSeed,
+  pbkdf2Sha256,
+  sha256Hex,
+  validateEnglishMnemonic
+} from '@local-hosting/did/crypto'
+
+const phrase = generateEnglishMnemonic(256)
+const seed = mnemonicToSeed(phrase)
+const wrapKey = await pbkdf2Sha256(passwordBytes, saltBytes, iterations, 32)
+const digest = sha256Hex(payloadBytes)
+```
 
 ## 3b. Shamir split and combine
 

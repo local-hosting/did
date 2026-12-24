@@ -1,9 +1,8 @@
 /** Cross-SDK parity against `vectors/crypto-parity.vectors.json`. */
 import { describe, it, expect, beforeAll } from 'vitest'
 import { Buffer } from 'node:buffer'
-import { mnemonicToSeed } from '@scure/bip39'
-import { wordlist } from '@scure/bip39/wordlists/english.js'
 import vectors from '../../../../vectors/crypto-parity.vectors.json' with { type: 'json' }
+import { mnemonicToSeed } from '../../src/crypto/bip39.js'
 import {
   PrivateKey,
   PublicKey,
@@ -28,7 +27,7 @@ beforeAll(() => {
 })
 
 async function keysFromMnemonic(mnemonic: string) {
-  const seed = Buffer.from(await mnemonicToSeed(mnemonic, '', wordlist))
+  const seed = Buffer.from(mnemonicToSeed(mnemonic))
   const privateKeyBuffer = deriveSigningPrivateKeyFromSeed(seed, 'user', hkdfSalt)
   const privateKey = new PrivateKey(privateKeyBuffer)
   const publicKey = await privateKey.toPublicKey()
@@ -143,7 +142,7 @@ describe('crypto parity vectors (cross-SDK)', () => {
 
   it('deriveSigningPrivateKeyFromSeed honors fixture HKDF salt from wireDomains', async () => {
     const row = vectors.identities[0]!
-    const seed = Buffer.from(await mnemonicToSeed(row.mnemonic, '', wordlist))
+    const seed = Buffer.from(mnemonicToSeed(row.mnemonic))
     const derived = deriveSigningPrivateKeyFromSeed(seed, 'user', hkdfSalt)
     expect(Buffer.from(derived).toString('hex')).toBe(row.privateKeyHex)
   })

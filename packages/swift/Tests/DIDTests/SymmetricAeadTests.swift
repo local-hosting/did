@@ -79,4 +79,12 @@ struct SymmetricAeadTests {
     let out = try decryptSharedKeyBytes(key: key, payload: boxed, aad: aad)
     #expect(out == plain)
   }
+
+  @Test("accepts a valid JSON wire object and rejects a short IV")
+  func sharedKeyCiphertextWireCheck() throws {
+    let boxed = try encryptWithSharedKey(key: key, plaintext: "wire")
+    #expect(isSharedKeyCiphertext(boxed))
+    let shortIv = SharedKeyCiphertext(iv: Data([1, 2, 3]).base64EncodedString(), ct: boxed.ct, tag: boxed.tag)
+    #expect(!isSharedKeyCiphertext(shortIv))
+  }
 }

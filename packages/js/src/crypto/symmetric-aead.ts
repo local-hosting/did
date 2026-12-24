@@ -72,6 +72,30 @@ function isCryptoCodeError(error: unknown): error is Error & { code: string } {
   )
 }
 
+/** True when `value` is a `{ iv, ct, tag }` AES-GCM wire object with valid field lengths. */
+export function isSharedKeyCiphertext(value: unknown): value is SharedKeyCiphertext {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    return false
+  }
+  const candidate = value as Record<string, unknown>
+  if (
+    typeof candidate.iv !== 'string' ||
+    typeof candidate.ct !== 'string' ||
+    typeof candidate.tag !== 'string'
+  ) {
+    return false
+  }
+  try {
+    parseSharedKeyCiphertext(
+      { iv: candidate.iv, ct: candidate.ct, tag: candidate.tag },
+      'SharedKeyCiphertext'
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
 function parseSharedKeyCiphertext(
   ciphertext: SharedKeyCiphertext,
   label: string

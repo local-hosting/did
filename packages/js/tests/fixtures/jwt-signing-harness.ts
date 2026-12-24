@@ -1,6 +1,5 @@
 import { Buffer } from 'node:buffer'
-import { mnemonicToSeed } from '@scure/bip39'
-import { wordlist } from '@scure/bip39/wordlists/english.js'
+import { mnemonicToSeed } from '../../src/crypto/bip39.js'
 import vectors from '../../../../vectors/crypto-parity.vectors.json' with { type: 'json' }
 import { PrivateKey, PublicKey, deriveSigningPrivateKeyFromSeed } from '../../src/crypto/keys.js'
 import { addMulticodecPrefix } from '../../src/crypto/multicodec.js'
@@ -43,7 +42,7 @@ function entityKindFromDid(did: string): string {
 }
 
 async function keysAndDidFromMnemonic(mnemonic: string, role: string): Promise<Omit<ParityJwtIdentity, 'signer' | 'verifier' | 'role' | 'mnemonic'>> {
-  const seed = Buffer.from(await mnemonicToSeed(mnemonic, '', wordlist))
+  const seed = Buffer.from(mnemonicToSeed(mnemonic))
   const privateKeyBuffer = deriveSigningPrivateKeyFromSeed(seed, role, hkdfSalt)
   const privateKey = new PrivateKey(privateKeyBuffer)
   const publicKey = await privateKey.toPublicKey()
