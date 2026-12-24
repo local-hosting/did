@@ -30,7 +30,7 @@ Register product-specific method names and HKDF info in your app — [entity-sig
 
 ## Dev
 
-Node **≥26**. One-time on each machine (uses `packageManager` in root `package.json`):
+Node **≥26.15.1**. One-time on each machine (uses `packageManager` in root `package.json`):
 
 ```bash
 corepack enable

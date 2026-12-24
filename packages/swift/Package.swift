@@ -26,7 +26,10 @@ let package = Package(
       name: "DIDTests",
       dependencies: ["DID"],
       path: "Tests/DIDTests",
-      resources: [.copy("Resources/crypto-parity.vectors.json")],
+      resources: [
+        .copy("Resources/crypto-parity.vectors.json"),
+        .copy("Resources/shamir-parity.vectors.json")
+      ],
       swiftSettings: [.swiftLanguageMode(.v5)]
     )
   ]

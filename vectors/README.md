@@ -3,6 +3,7 @@ Shared crypto/DID parity fixtures for `packages/js` and `packages/swift` tests (
 | File | Schema | Notes |
 | --- | --- | --- |
 | `crypto-parity.vectors.json` | `identity-crypto-parity-v1` | Cross-SDK golden bytes; `wireDomains` mirrors package-default `identity.*` HKDF/ECDH strings and a generic `resource` app method. |
+| `shamir-parity.vectors.json` | `shamir-parity-v1` | Fixed Shamir shares and the secret they reconstruct. Split itself is randomized; combine is golden. |
 
 Parity tests call `configureCryptoParityWireProfile()` (reads `wireDomains` from this JSON).
 

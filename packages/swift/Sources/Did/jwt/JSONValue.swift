@@ -18,16 +18,11 @@ extension JSONValue {
       self = .null
     case let value as String:
       self = .string(value)
-    case let value as Bool:
-      self = .bool(value)
     case let number as NSNumber:
       if CFGetTypeID(number) == CFBooleanGetTypeID() {
         self = .bool(number.boolValue)
-      } else if number.doubleValue.rounded() == number.doubleValue,
-                number.doubleValue <= Double(Int.max),
-                number.doubleValue >= Double(Int.min)
-      {
-        self = .int(number.intValue)
+      } else if let value = Int(exactly: number) {
+        self = .int(value)
       } else {
         self = .double(number.doubleValue)
       }
@@ -76,9 +71,8 @@ extension JSONValue {
 
   public var asUnixSeconds: Int? {
     if let value = asInt { return value }
-    guard case .double(let value) = self, value.isFinite, value.rounded() == value else { return nil }
-    guard value <= Double(Int.max), value >= Double(Int.min) else { return nil }
-    return Int(value)
+    guard case .double(let value) = self else { return nil }
+    return Int(exactly: value)
   }
 
   public func toJSONObject() -> Any {

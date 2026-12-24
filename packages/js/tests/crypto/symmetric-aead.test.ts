@@ -24,6 +24,11 @@ describe('encryptWithSharedKey / decryptWithSharedKey', () => {
     expect(await decryptWithSharedKey(key, encU)).toBe(u)
   })
 
+  it('rejects binary plaintext on the text path instead of corrupting it', async () => {
+    const enc = await encryptWithSharedKey(key, new Uint8Array([0, 255, 254, 128, 1]))
+    await expect(decryptWithSharedKey(key, enc)).rejects.toMatchObject({ code: 'CRYPTO_SHARED_DECRYPT' })
+  })
+
   it('fails decrypt when AAD mismatches', async () => {
     const enc = await encryptWithSharedKey(key, 'secret', aad)
     await expect(decryptWithSharedKey(key, enc, utf8Encode('other'))).rejects.toThrow()

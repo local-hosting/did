@@ -456,6 +456,8 @@ export class JWTUtils {
    * Verify JWT token with cryptographic validation.
    *
    * **Requires `verifier`:** without it, returns `{ valid: false }`.
+   * The verifier must hold the key of the token's `iss` DID — this method does not check that
+   * link. Prefer `verifyDidJWT`, which takes the key from the issuer DID.
    * Pass `options.audience` / `options.subject` to bind the verified token to an expected
    * audience or subject (cross-service replay protection).
    * For structure-only checks (no signature), use {@link JWTUtils.parseJWT}.

@@ -198,7 +198,8 @@ export async function decryptWithSharedKeyToBytes(
 }
 
 /**
- * Decrypt a payload produced by {@link encryptWithSharedKey}.
+ * Decrypt a UTF-8 text payload produced by {@link encryptWithSharedKey}. Throws when the
+ * plaintext is not valid UTF-8 — use {@link decryptWithSharedKeyToBytes} for binary payloads.
  */
 export async function decryptWithSharedKey(
   key: Uint8Array,
@@ -206,5 +207,12 @@ export async function decryptWithSharedKey(
   aad?: Uint8Array
 ): Promise<string> {
   const plaintext = await decryptWithSharedKeyToBytes(key, ciphertext, aad)
-  return utf8Decode(plaintext)
+  try {
+    return utf8Decode(plaintext)
+  } catch {
+    throw createError(
+      'CRYPTO_SHARED_DECRYPT',
+      'Shared-key decryption failed: plaintext is not valid UTF-8; use decryptWithSharedKeyToBytes'
+    )
+  }
 }

@@ -91,7 +91,7 @@ public func nameFromDid(_ didString: String, options: AliasFromDidOptions = .ini
 public func colorFromDid(_ didString: String, registry: DisplayRegistry? = nil) throws -> String {
   try assertDidString(didString)
   let reg = registry ?? getDisplayRegistry()
-  let base58 = normalizeSigningDidToBase58(didString)
+  let base58 = base58FromSigningDid(didString)
   let seed = (!base58.isEmpty && base58 != didString && base58.count >= 6) ? base58 : didString
   return reg.colorFromSeed(seed)
 }

@@ -20,3 +20,10 @@ export type SharedKeyCiphertext = {
   ct: string
   tag: string
 }
+
+/** One Shamir share of a secret byte string. Index is 1–255. */
+export type ShamirShare = {
+  index: number
+  threshold: number
+  value: Uint8Array
+}

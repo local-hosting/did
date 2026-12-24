@@ -36,8 +36,10 @@ public final class PublicKey: @unchecked Sendable {
   private let key: Data
 
   public init(_ key: Data) throws {
-    try Self.validate(key)
-    self.key = key
+    // Copy so slices (non-zero startIndex) are safe to index from 0.
+    let normalized = Data(key)
+    try Self.validate(normalized)
+    self.key = normalized
   }
 
   public func toBuffer() -> Data { key }
@@ -72,7 +74,7 @@ public final class PrivateKey: @unchecked Sendable, CustomReflectable {
     guard key.count == 32, key.contains(where: { $0 != 0 }) else {
       throw CryptoKeysError.invalidPrivateKey
     }
-    self.key = key
+    self.key = Data(key)
   }
 
   /// Redacted mirror so `dump()` / playgrounds never print key bytes.
@@ -166,7 +168,15 @@ public final class PrivateKey: @unchecked Sendable, CustomReflectable {
     return Data((0..<length).map { _ in UInt8.random(in: 0...255) })
   }
 
+  /// Decrypt a UTF-8 text message. Throws on binary plaintext — use `decryptToBytes(_:)`.
   public func decrypt(_ encryptedMessage: String) async throws -> String {
+    let plaintext = try await decryptToBytes(encryptedMessage)
+    guard let text = String(data: plaintext, encoding: .utf8) else { throw CryptoKeysError.decryptFailed }
+    return text
+  }
+
+  /// Decrypt a message to raw bytes (any plaintext encoding).
+  public func decryptToBytes(_ encryptedMessage: String) async throws -> Data {
     let combined: Data
     if encryptedMessage.allSatisfy(\.isHexDigit), let decoded = Data(hexString: encryptedMessage) {
       combined = decoded
@@ -202,9 +212,7 @@ public final class PrivateKey: @unchecked Sendable, CustomReflectable {
       ciphertext: ciphertextAndTag.dropLast(16),
       tag: ciphertextAndTag.suffix(16)
     )
-    let plaintext = try AES.GCM.open(sealed, using: symmetricKey, authenticating: ephemeralPublicKey)
-    guard let str = String(data: plaintext, encoding: .utf8) else { throw CryptoKeysError.decryptFailed }
-    return str
+    return try AES.GCM.open(sealed, using: symmetricKey, authenticating: ephemeralPublicKey)
   }
 }
 

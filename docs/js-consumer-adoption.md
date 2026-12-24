@@ -1,6 +1,6 @@
 # TypeScript consumer adoption
 
-Install `@local-hosting/did` from **npmjs** (public). Node **≥ 26**. GitHub Packages mirror: org token + `publish-packages` workflow — see [npm-publish.md](./npm-publish.md).
+Install `@local-hosting/did` from **npmjs** (public). Node **≥ 26.15.1**. GitHub Packages mirror: org token + `publish-packages` workflow — see [npm-publish.md](./npm-publish.md).
 
 ## 1. Entity-signing registry (required for app methods)
 
@@ -65,6 +65,19 @@ const plain = await decryptWithSharedKey(key, boxed, optionalAadBytes)
 ```
 
 Wire shape: `SharedKeyCiphertext` (`v`, `iv`, `ct`, optional `aad`). Tests: `packages/js/tests/crypto/symmetric-aead.test.ts`.
+
+## 3b. Shamir split and combine
+
+Split opaque secret bytes. Apps choose who holds each share. Any `threshold` shares reconstruct the secret.
+
+```ts
+import { combineShares, splitSecret } from '@local-hosting/did/crypto'
+
+const shares = splitSecret(secretBytes, 2, 3)
+const restored = combineShares([shares[0], shares[2]])
+```
+
+Tests: `packages/js/tests/crypto/shamir.test.ts`.
 
 ## 4. Resolution and auth paths
 

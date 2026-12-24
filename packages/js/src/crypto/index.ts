@@ -14,6 +14,7 @@ export { generateSecureRandom, generateSecureRandomHex } from './random.js'
 export {
   coercePrivateKeyInput,
   decryptFromSender,
+  decryptFromSenderToBytes,
   encryptForRecipient,
   publicKeyFromRecipientInput
 } from './recipient-crypto.js'
@@ -27,4 +28,5 @@ export {
   decryptWithSharedKeyToBytes,
   encryptWithSharedKey
 } from './symmetric-aead.js'
-export type { JWK, JWKValidationResult, SharedKeyCiphertext } from '../types/crypto.js'
+export { combineShares, splitSecret } from './shamir.js'
+export type { JWK, JWKValidationResult, ShamirShare, SharedKeyCiphertext } from '../types/crypto.js'

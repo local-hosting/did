@@ -8,7 +8,8 @@ public func isValidSigningMultibaseKey(_ multibaseKey: String) -> Bool {
   let trimmed = multibaseKey.trimmingCharacters(in: .whitespacesAndNewlines)
   guard trimmed.hasPrefix("z") || trimmed.hasPrefix("Z") else { return false }
   let body = String(trimmed.dropFirst())
-  guard body.count >= minSigningMultibaseBodyLen else { return false }
+  // Cap length before base58 decode, which is quadratic (CPU DoS).
+  guard body.count >= minSigningMultibaseBodyLen, body.count <= maxSigningMultibaseBodyLen else { return false }
   let range = NSRange(body.startIndex..., in: body)
   guard base58BodyPattern.firstMatch(in: body, range: range) != nil else { return false }
   return Data(base58Encoded: body) != nil
@@ -118,6 +119,21 @@ public func entityKindFromDid(
   registry: EntitySigningRegistry = getEntitySigningRegistry()
 ) -> String? {
   parseEntitySigningDid(did, registry: registry)?.entityKind
+}
+
+/// Entity kind from `did:<method>:` without a valid multibase key.
+public func entityKindFromDidLoose(
+  _ did: String,
+  registry: EntitySigningRegistry = getEntitySigningRegistry()
+) -> String? {
+  if let strict = entityKindFromDid(did, registry: registry) { return strict }
+  let trimmed = did.trimmingCharacters(in: .whitespacesAndNewlines)
+  let range = NSRange(trimmed.startIndex..., in: trimmed)
+  guard let match = didPrefixPattern.firstMatch(in: trimmed, range: range),
+        match.numberOfRanges >= 2,
+        let methodRange = Range(match.range(at: 1), in: trimmed)
+  else { return nil }
+  return parseEntityMethodNameLoose(String(trimmed[methodRange]), registry: registry)
 }
 
 public func isValidEntitySigningDid(_ did: String) -> Bool {
