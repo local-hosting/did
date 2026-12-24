@@ -53,13 +53,7 @@ public func deriveSigningPrivateKeyFromSeed(
   let saltData = Data(resolved.salt.utf8)
   var infoData = Data(resolved.info.utf8)
   for attempt in 0..<8 {
-    let derived = HKDF<CryptoKit.SHA256>.deriveKey(
-      inputKeyMaterial: SymmetricKey(data: seed),
-      salt: saltData,
-      info: infoData,
-      outputByteCount: 32
-    )
-    let bytes = derived.withUnsafeBytes { Data($0.bindMemory(to: UInt8.self)) }
+    let bytes = try hkdfSha256(ikm: seed, salt: saltData, info: infoData, length: 32)
     if isValidSecretKey(bytes) {
       return bytes
     }

@@ -21,6 +21,15 @@ export type SharedKeyCiphertext = {
   tag: string
 }
 
+/**
+ * Binary AES-256-GCM payload under a shared 32-byte key ({@link encryptSharedKeyBytes}).
+ * `ciphertext` is WebCrypto combined bytes: ciphertext || 16-byte tag.
+ */
+export type SharedKeyCiphertextBytes = {
+  iv: Uint8Array
+  ciphertext: Uint8Array
+}
+
 /** One Shamir share of a secret byte string. Index is 1–255. */
 export type ShamirShare = {
   index: number
