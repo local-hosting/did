@@ -60,18 +60,20 @@ jobs:
   swift-fixtures:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.swift == 'true'
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.2"
       - name: Cache SwiftPM
         uses: actions/cache@v4
         with:
           path: |
             packages/swift/.build
             examples/swift/cli/.build
-            examples/swift/mac/.build
-            ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-spm-${{ hashFiles('packages/swift/Package.swift', 'packages/swift/Package.resolved', 'examples/swift/cli/Package.swift', 'examples/swift/cli/Package.resolved', 'examples/swift/mac/Package.swift', 'examples/swift/mac/Package.resolved') }}
+            ~/.cache/org.swift.swiftpm
+          key: ${{ runner.os }}-spm-${{ hashFiles('packages/swift/Package.swift', 'packages/swift/Package.resolved', 'examples/swift/cli/Package.swift', 'examples/swift/cli/Package.resolved') }}
           restore-keys: |
             ${{ runner.os }}-spm-
       - name: Swift fixture smoke
@@ -80,9 +82,6 @@ jobs:
         run: swift run --package-path examples/swift/cli identity
       - name: Swift examples compile (CLI)
         run: swift build --package-path examples/swift/cli
-      - name: Swift examples compile (macOS demo)
-        if: github.event_name == 'push'
-        run: swift build --package-path examples/swift/mac
 
   ci-ok:
     needs: [changes, check, swift-fixtures]

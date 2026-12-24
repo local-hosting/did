@@ -9,8 +9,8 @@ import {
   utf8Encode
 } from '../platform/bytes.js'
 import type { BytesLike, SeedInput } from '../types/bytes.js'
-import { hkdf as nobleHkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
+import { hkdfSha256 } from './hkdf.js'
 import type { AliasEntityKind } from '../types/alias.js'
 import {
   type SigningKeyHkdfOptions,
@@ -42,7 +42,7 @@ export function deriveEcdhAesGcmKeyFromSharedSecret(
   }
   const ikm = sharedSecret.length > 1 ? sharedSecret.subarray(1) : sharedSecret
   const info = concatBytes(ecdhAesGcmHkdfInfo(), ephemeralPublicKey)
-  return nobleHkdf(sha256, ikm, ecdhAesGcmHkdfSalt(), info, 32)
+  return hkdfSha256(ikm, ecdhAesGcmHkdfSalt(), info, 32)
 }
 
 /**
@@ -413,7 +413,7 @@ export function deriveSigningPrivateKeyFromSeed(
   const saltBytes = new TextEncoder().encode(salt)
   let infoBytes = new TextEncoder().encode(info)
   for (let attempt = 0; attempt < 8; attempt++) {
-    const derived = nobleHkdf(sha256, ikm, saltBytes, infoBytes, 32)
+    const derived = hkdfSha256(ikm, saltBytes, infoBytes, 32)
     if (secp256k1.utils.isValidSecretKey(derived)) {
       return new Uint8Array(derived)
     }

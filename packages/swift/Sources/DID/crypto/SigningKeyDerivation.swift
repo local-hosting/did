@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 public let entitySigningKeyHkdfSaltV1 = "identity.bip39-to-secp256k1-signing.hkdf-salt.v1"
@@ -53,17 +57,11 @@ public func deriveSigningPrivateKeyFromSeed(
   let saltData = Data(resolved.salt.utf8)
   var infoData = Data(resolved.info.utf8)
   for attempt in 0..<8 {
-    let derived = HKDF<CryptoKit.SHA256>.deriveKey(
-      inputKeyMaterial: SymmetricKey(data: seed),
-      salt: saltData,
-      info: infoData,
-      outputByteCount: 32
-    )
-    let bytes = derived.withUnsafeBytes { Data($0.bindMemory(to: UInt8.self)) }
+    let bytes = try hkdfSha256(ikm: seed, salt: saltData, info: infoData, length: 32)
     if isValidSecretKey(bytes) {
       return bytes
     }
-    let digest = CryptoKit.SHA256.hash(data: infoData + Data([UInt8(attempt)]))
+    let digest = SHA256.hash(data: infoData + Data([UInt8(attempt)]))
     infoData = Data(digest)
   }
   throw CryptoKeysError.derivationFailed

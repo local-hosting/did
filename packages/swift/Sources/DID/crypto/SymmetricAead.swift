@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 /// AES-256-GCM payload under a shared 32-byte key (`encryptWithSharedKey`).
@@ -11,6 +15,17 @@ public struct SharedKeyCiphertext: Codable, Sendable, Equatable {
     self.iv = iv
     self.ct = ct
     self.tag = tag
+  }
+}
+
+/// Binary AES-256-GCM payload. `ciphertext` is ciphertext || 16-byte tag.
+public struct SharedKeyCiphertextBytes: Sendable, Equatable {
+  public let iv: Data
+  public let ciphertext: Data
+
+  public init(iv: Data, ciphertext: Data) {
+    self.iv = iv
+    self.ciphertext = ciphertext
   }
 }
 
@@ -75,12 +90,12 @@ private func decodeCtBase64(_ value: String, label: String) throws -> Data {
   return try decodeRequiredBase64(field: "ct", value: value, label: label)
 }
 
-/// AES-256-GCM encrypt using a shared 32-byte key (e.g. locker DEK).
-public func encryptWithSharedKey(
+/// AES-256-GCM encrypt to raw IV + combined ciphertext/tag bytes.
+public func encryptSharedKeyBytes(
   key: Data,
   plaintext: Data,
   aad: Data? = nil
-) throws -> SharedKeyCiphertext {
+) throws -> SharedKeyCiphertextBytes {
   let keyBytes = try sharedKeyBytes(key)
   let aadBuf = aadBytes(aad)
   let symmetricKey = SymmetricKey(data: keyBytes)
@@ -91,10 +106,58 @@ public func encryptWithSharedKey(
   } catch {
     throw SharedKeyCryptoError.encryptionFailed
   }
+  var combined = Data(sealedBox.ciphertext)
+  combined.append(sealedBox.tag)
+  return SharedKeyCiphertextBytes(iv: Data(sealedBox.nonce), ciphertext: combined)
+}
+
+/// Decrypt a payload produced by `encryptSharedKeyBytes`.
+public func decryptSharedKeyBytes(
+  key: Data,
+  payload: SharedKeyCiphertextBytes,
+  aad: Data? = nil
+) throws -> Data {
+  let keyBytes = try sharedKeyBytes(key)
+  let aadBuf = aadBytes(aad)
+  guard payload.iv.count == SharedKeyAead.ivLength else {
+    throw SharedKeyCryptoError.invalidIVLength(expected: SharedKeyAead.ivLength, got: payload.iv.count)
+  }
+  guard payload.ciphertext.count >= SharedKeyAead.tagLength else {
+    throw SharedKeyCryptoError.invalidTagLength(
+      expected: SharedKeyAead.tagLength,
+      got: payload.ciphertext.count
+    )
+  }
+  let ct = payload.ciphertext.dropLast(SharedKeyAead.tagLength)
+  let tag = payload.ciphertext.suffix(SharedKeyAead.tagLength)
+  guard let nonce = try? AES.GCM.Nonce(data: payload.iv) else {
+    throw SharedKeyCryptoError.decryptionFailed
+  }
+  let sealedBox: AES.GCM.SealedBox
+  do {
+    sealedBox = try AES.GCM.SealedBox(nonce: nonce, ciphertext: ct, tag: tag)
+  } catch {
+    throw SharedKeyCryptoError.decryptionFailed
+  }
+  do {
+    return try AES.GCM.open(sealedBox, using: SymmetricKey(data: keyBytes), authenticating: aadBuf)
+  } catch {
+    throw SharedKeyCryptoError.decryptionFailed
+  }
+}
+
+/// AES-256-GCM encrypt using a shared 32-byte key (e.g. locker DEK).
+public func encryptWithSharedKey(
+  key: Data,
+  plaintext: Data,
+  aad: Data? = nil
+) throws -> SharedKeyCiphertext {
+  let boxed = try encryptSharedKeyBytes(key: key, plaintext: plaintext, aad: aad)
+  let tagStart = boxed.ciphertext.count - SharedKeyAead.tagLength
   return SharedKeyCiphertext(
-    iv: Data(sealedBox.nonce).base64EncodedString(),
-    ct: sealedBox.ciphertext.base64EncodedString(),
-    tag: sealedBox.tag.base64EncodedString()
+    iv: boxed.iv.base64EncodedString(),
+    ct: boxed.ciphertext.prefix(tagStart).base64EncodedString(),
+    tag: boxed.ciphertext.suffix(SharedKeyAead.tagLength).base64EncodedString()
   )
 }
 
@@ -113,8 +176,6 @@ public func decryptWithSharedKeyToBytes(
   ciphertext: SharedKeyCiphertext,
   aad: Data? = nil
 ) throws -> Data {
-  let keyBytes = try sharedKeyBytes(key)
-  let aadBuf = aadBytes(aad)
   let iv = try decodeRequiredBase64(field: "iv", value: ciphertext.iv, label: "SharedKeyCiphertext")
   let ct = try decodeCtBase64(ciphertext.ct, label: "SharedKeyCiphertext")
   let tag = try decodeRequiredBase64(field: "tag", value: ciphertext.tag, label: "SharedKeyCiphertext")
@@ -126,20 +187,13 @@ public func decryptWithSharedKeyToBytes(
     throw SharedKeyCryptoError.invalidTagLength(expected: SharedKeyAead.tagLength, got: tag.count)
   }
 
-  guard let nonce = try? AES.GCM.Nonce(data: iv) else {
-    throw SharedKeyCryptoError.decryptionFailed
-  }
-  let sealedBox: AES.GCM.SealedBox
-  do {
-    sealedBox = try AES.GCM.SealedBox(nonce: nonce, ciphertext: ct, tag: tag)
-  } catch {
-    throw SharedKeyCryptoError.decryptionFailed
-  }
-  do {
-    return try AES.GCM.open(sealedBox, using: SymmetricKey(data: keyBytes), authenticating: aadBuf)
-  } catch {
-    throw SharedKeyCryptoError.decryptionFailed
-  }
+  var combined = ct
+  combined.append(tag)
+  return try decryptSharedKeyBytes(
+    key: key,
+    payload: SharedKeyCiphertextBytes(iv: iv, ciphertext: combined),
+    aad: aad
+  )
 }
 
 /// Decrypt a payload produced by `encryptWithSharedKey`.

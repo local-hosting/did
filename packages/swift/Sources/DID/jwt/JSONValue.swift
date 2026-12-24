@@ -19,13 +19,20 @@ extension JSONValue {
     case let value as String:
       self = .string(value)
     case let number as NSNumber:
-      if CFGetTypeID(number) == CFBooleanGetTypeID() {
+      // JSON `true`/`false` use objCType `c`; integers use `q`. Avoid CoreFoundation so Linux can compile.
+      if String(cString: number.objCType) == "c" {
         self = .bool(number.boolValue)
       } else if let value = Int(exactly: number) {
         self = .int(value)
       } else {
         self = .double(number.doubleValue)
       }
+    case let value as Bool:
+      self = .bool(value)
+    case let value as Int:
+      self = .int(value)
+    case let value as Double:
+      self = .double(value)
     case let dict as [String: Any]:
       var object: [String: JSONValue] = [:]
       object.reserveCapacity(dict.count)
