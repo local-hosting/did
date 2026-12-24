@@ -23,10 +23,28 @@ describe('examples smoke', () => {
     expect(out).toContain('round-trip: ok')
   })
 
+  it('shamir vault CLI restores 2-of-3 and rejects one share', () => {
+    const out = execSync('node scripts/run-example.mjs examples/js/vault/run.ts', {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      env: { ...process.env }
+    })
+    expect(out).toContain('split: 2-of-3')
+    expect(out).toContain('combine 1+2: ok')
+    expect(out).toContain('combine 1+3: ok')
+    expect(out).toContain('combine 2+3: ok')
+    expect(out).toContain('one share: rejected')
+    expect(out).toContain('duplicate share: rejected')
+    expect(out).toContain('vault: ok')
+  })
+
   it('browser demo entry files exist', () => {
     const browserRoot = join(repoRoot, 'examples/js/browser')
     expect(existsSync(join(browserRoot, 'index.html'))).toBe(true)
     expect(existsSync(join(browserRoot, 'main.ts'))).toBe(true)
+    expect(existsSync(join(browserRoot, 'vault-panel.ts'))).toBe(true)
+    expect(existsSync(join(browserRoot, 'vault-storage.ts'))).toBe(true)
     expect(existsSync(join(browserRoot, 'vite.config.ts'))).toBe(true)
+    expect(existsSync(join(repoRoot, 'examples/js/vault/run.ts'))).toBe(true)
   })
 })

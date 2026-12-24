@@ -5,6 +5,7 @@ import {
 } from '../lib/consumer-demo.ts'
 import { DEMO_MNEMONIC_24, DEMO_MNEMONIC_GOLDEN_USER_DID } from '../lib/demo-golden-mnemonic.ts'
 import { generateMnemonic24, normalizeMnemonicPhrase } from '../lib/mnemonic-principal.ts'
+import { mountShamirVaultPanel } from './vault-panel.ts'
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
@@ -29,7 +30,7 @@ function renderShell() {
   h1.textContent = '@local-hosting/did — consumer demo'
   const subtitle = el('p', 'subtitle')
   subtitle.textContent =
-    'BIP39 → entity-signing DID · display · shared-key AES · ES256K JWT (published dist/)'
+    'BIP39 → entity-signing DID · display · shared-key AES · ES256K JWT · Shamir vault (published dist/)'
   header.append(h1, subtitle)
 
   const mnemonicCard = el('section', 'card')
@@ -126,6 +127,9 @@ function renderShell() {
 }
 
 const shell = renderShell()
+const appRoot = document.getElementById('app')
+if (!appRoot) throw new Error('missing #app')
+mountShamirVaultPanel(appRoot, () => shell.mnemonicInput.value)
 
 shell.generateMnemonicBtn.addEventListener('click', () => {
   shell.mnemonicInput.value = generateMnemonic24()

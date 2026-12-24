@@ -77,7 +77,7 @@ const shares = splitSecret(secretBytes, 2, 3)
 const restored = combineShares([shares[0], shares[2]])
 ```
 
-Tests: `packages/js/tests/crypto/shamir.test.ts`.
+Runnable demo: `yarn example:js:vault` and the vault card in `yarn example:js:browser` (IndexedDB · sessionStorage · recovery copy). Tests: `packages/js/tests/crypto/shamir.test.ts`.
 
 ## 4. Resolution and auth paths
 

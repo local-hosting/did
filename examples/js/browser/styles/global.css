@@ -127,7 +127,8 @@ pre.output {
   margin: 0 0 8px 0;
 }
 
-.mnemonic-input {
+.mnemonic-input,
+.share-input {
   width: 100%;
   box-sizing: border-box;
   font-family: inherit;
@@ -137,4 +138,8 @@ pre.output {
   border: 1px solid #e0e0e0;
   border-radius: 4px;
   resize: vertical;
+}
+
+.share-input {
+  margin-top: 8px;
 }
