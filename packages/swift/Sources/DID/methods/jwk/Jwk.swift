@@ -9,6 +9,7 @@ public struct JWK: Codable, Sendable, Equatable {
   public var d: String?
   public var use: String?
   public var alg: String?
+  public var kid: String?
 }
 
 public let didJwtKeyFragment = "#key-1"
@@ -20,12 +21,23 @@ public enum JwkError: Error {
   case missingY
   case badDid
   case badPublicKey
+  case badCoordinates
+  case malformed
+  case privateKeyMember
+}
+
+private func secp256k1Coordinate(_ b64: String) throws -> Data {
+  guard let bytes = base64UrlDecode(b64) else { throw JwkError.badCoordinates }
+  guard bytes.count == 32 else { throw JwkError.badCoordinates }
+  return bytes
 }
 
 public func compressedPublicKeyFromJwk(_ jwk: JWK) throws -> Data {
   guard jwk.kty == "EC", jwk.crv == "secp256k1" else { throw JwkError.badType }
-  guard let x = base64UrlDecode(jwk.x) else { throw JwkError.missingX }
-  guard let yB64 = jwk.y, let y = base64UrlDecode(yB64) else { throw JwkError.missingY }
+  guard !jwk.x.isEmpty else { throw JwkError.missingX }
+  let x = try secp256k1Coordinate(jwk.x)
+  guard let yB64 = jwk.y, !yB64.isEmpty else { throw JwkError.missingY }
+  let y = try secp256k1Coordinate(yB64)
   var uncompressed = Data([0x04])
   uncompressed.append(x)
   uncompressed.append(y)
@@ -36,11 +48,16 @@ public func compressedPublicKeyFromJwk(_ jwk: JWK) throws -> Data {
 public func parseDidJwk(_ did: String) throws -> JWK {
   guard did.hasPrefix("did:jwk:") else { throw JwkError.badDid }
   let payload = String(did.dropFirst("did:jwk:".count))
-  guard payload.count >= 16, let data = base64UrlDecode(payload) else { throw JwkError.badDid }
-  let jwk = try JSONDecoder().decode(JWK.self, from: data)
+  guard payload.count >= 16 else { throw JwkError.badDid }
+  guard let data = base64UrlDecode(payload), let jwk = try? JSONDecoder().decode(JWK.self, from: data) else {
+    throw JwkError.malformed
+  }
+  guard jwk.d == nil else { throw JwkError.privateKeyMember }
   guard jwk.kty == "EC", jwk.crv == "secp256k1" else { throw JwkError.badType }
   guard jwk.x.count >= 16 else { throw JwkError.missingX }
-  return jwk
+  _ = try secp256k1Coordinate(jwk.x)
+  if let y = jwk.y { _ = try secp256k1Coordinate(y) }
+  return JWK(kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, use: jwk.use, alg: jwk.alg, kid: jwk.kid)
 }
 
 public func publicKeyToJwk(_ publicKey: PublicKey) throws -> JWK {
