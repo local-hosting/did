@@ -68,6 +68,8 @@ Tests: `Tests/DIDTests/` (SPM convention, parallel to `packages/js/tests/`).
 | --- | --- |
 | Socket / supply chain | [socket-ci.md](socket-ci.md) |
 | npm + GitHub Packages publish | [npm-publish.md](npm-publish.md) |
+| CI (`yarn check`, Swift fixtures on macOS) | [ci.yml](../.github/workflows/ci.yml) |
+| Reject direct pushes to `main` | [guard-main.yml](../.github/workflows/guard-main.yml) |
 
 ## Agent / contributor boundary
 
