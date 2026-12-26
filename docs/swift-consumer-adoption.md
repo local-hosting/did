@@ -2,22 +2,24 @@
 
 `packages/swift` implements the same `identity-crypto-parity-v1` contract as `packages/js` (see `swift test --package-path packages/swift`).
 
-## Local SPM path (sibling checkout)
+## SPM dependency
 
 ```swift
-// Package.swift (consumer app)
-.package(path: "../../local-hosting/did/packages/swift")
+// Package.swift (consumer app) — root manifest resolves from the git tag
+.package(url: "https://github.com/local-hosting/did.git", exact: "0.2.6")
 
 // target dependencies:
-.product(name: "Did", package: "Did")
+.product(name: "DID", package: "did")
 ```
+
+Sibling checkout: `.package(path: "../../local-hosting/did/packages/swift")` with `.product(name: "DID", package: "swift")`.
 
 ## App wire profile
 
 Production apps must **not** rely on generic `vectors/` `wireDomains`. Configure the active registry before crypto (mirror your TypeScript `entity-signing-registry`):
 
 ```swift
-import Did
+import DID
 
 public let myAppEcdhAesGcmHkdfSalt = "myapp-ecdh-aesgcm-v1"
 
