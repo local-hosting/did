@@ -55,7 +55,7 @@ public func ensureAppEntitySigningRegistry() {
 
 ## Source layout
 
-Library sources live under `Sources/DID/`, with subfolders aligned to JS `src/` (`display/`, `crypto/`, `jwt/`, `resolve/`, `methods/…`). SPM exposes a single **`DID`** library product (`import DID`).
+Library sources live under `Sources/DID/`, with subfolders aligned to JS `src/` (`display/`, `crypto/`, `jwt/`, `parse/`, `resolve/`, `methods/…`, `testing/`). Testing helpers (`sha256Entropy`, `pregeneratePool`, `SigningPrincipalPool`) are `@_spi(Testing)`, matching the JS `/testing` subpath. SPM exposes a single **`DID`** library product (`import DID`).
 
 ## Conformance
 
@@ -64,4 +64,10 @@ Library sources live under `Sources/DID/`, with subfolders aligned to JS `src/` 
 | secp256k1 sign/verify, ECDH wire | yes (`CryptoParityFixtureTests`) | yes |
 | entity-signing registry | yes | yes |
 | JWT ES256K | yes (`JWTUtilsTests`; claims as `JSONValue`, result fields match JS) | yes — `packages/js/tests/jwt/` |
-| Display registry | yes (`DisplayTests`) | yes — `packages/js/tests/display/` |
+| JWT verify cache, `parseExpiresInStrict` | yes (`JWTVerifyCacheTests`) | yes — `packages/js/tests/jwt/` |
+| Display registry | yes (`DisplayTests`, `FormatSigningDidTests`) | yes — `packages/js/tests/display/` |
+| `parseDidUri`, signing DID validation | yes (`EntitySigningDidTests`) | yes — `packages/js/tests/methods/entity-signing/` |
+| Resolver (`createResolver`, key / jwk / entity methods) | yes (`ResolverTests`) | yes — `packages/js/tests/compliance/`, `methods/jwk/`, `security/` |
+| Recipient crypto (`encryptAnonymousForRecipient`, `decryptFromSenderToBytes`) | yes (`RecipientCryptoTests`) | yes — `packages/js/tests/crypto/` |
+
+Swift-only: `withEntitySigningRegistry(_:operation:)` scopes a registry to the current task and its children (structured concurrency) without changing the process-wide registry.
