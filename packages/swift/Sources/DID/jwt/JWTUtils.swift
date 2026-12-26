@@ -251,6 +251,23 @@ public enum JWTUtils {
     audience: String? = nil,
     subject: String? = nil
   ) async -> JWTVerificationResult {
+    let cacheKey = jwtVerifyCacheKey(jwt, publicKey: publicKey, audience: audience, subject: subject)
+    if let cached = JWTVerifyCache.shared.get(cacheKey) {
+      return cached
+    }
+    let result = await runVerifyJWT(jwt, publicKey: publicKey, audience: audience, subject: subject)
+    if result.valid {
+      JWTVerifyCache.shared.set(cacheKey, result: result)
+    }
+    return result
+  }
+
+  private static func runVerifyJWT(
+    _ jwt: String,
+    publicKey: PublicKey,
+    audience: String?,
+    subject: String?
+  ) async -> JWTVerificationResult {
     let parts = jwt.split(separator: ".", omittingEmptySubsequences: false)
     guard parts.count == 3 else {
       return JWTVerificationResult(valid: false, error: "Invalid JWT format")

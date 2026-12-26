@@ -22,7 +22,8 @@ public enum CryptoKeysError: Error {
   case emptyCiphertext
 }
 
-private let encryptionSchemeEcdhAesGcm: UInt8 = 0x01
+/// Encryption scheme id: ECDH (secp256k1) + AES-256-GCM.
+public let encryptionSchemeEcdhAesGcm: UInt8 = 0x01
 private let aesGcmNonceLength = 12
 
 /// Derive AES-GCM key; binds compressed ephemeral pubkey into HKDF info (parity with JS).
@@ -151,7 +152,7 @@ public final class PrivateKey: @unchecked Sendable, CustomReflectable {
     try await decrypt(encryptedMessage)
   }
 
-  private static func randomPrivateKeyBytes() throws -> Data {
+  static func randomPrivateKeyBytes() throws -> Data {
     for _ in 0..<64 {
       let candidate = secureRandomBytes(length: 32)
       if (try? PrivateKey(candidate)) != nil {
@@ -161,7 +162,7 @@ public final class PrivateKey: @unchecked Sendable, CustomReflectable {
     throw CryptoKeysError.encryptFailed
   }
 
-  private static func randomNonceBytes() throws -> Data {
+  static func randomNonceBytes() throws -> Data {
     let nonce = secureRandomBytes(length: aesGcmNonceLength)
     guard nonce.count == aesGcmNonceLength else { throw CryptoKeysError.encryptFailed }
     return nonce

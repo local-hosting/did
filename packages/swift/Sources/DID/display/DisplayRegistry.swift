@@ -91,3 +91,23 @@ public func effectiveDedupSlots(_ kind: String, profile: AliasKindProfile) -> Bo
   if let v = profile.dedupSlots { return v }
   return effectiveSeedIncludesKind(kind, profile: profile)
 }
+/// Merge profiles onto a base registry. Extension profiles win on kind collision;
+/// `fallback` / `defaultKind` / `colorFromSeed` come from the extension when set.
+public func extendDisplayRegistry(
+  _ base: DisplayRegistry,
+  profilesByKind: [String: AliasKindProfile] = [:],
+  fallback: AliasKindProfile? = nil,
+  defaultKind: String? = nil,
+  colorFromSeed: (@Sendable (String) -> String)? = nil
+) -> DisplayRegistry {
+  var merged = base.profilesByKind
+  for (kind, profile) in profilesByKind {
+    merged[kind.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()] = profile
+  }
+  return createDisplayRegistry(
+    profilesByKind: merged,
+    fallback: fallback ?? base.fallback,
+    defaultKind: defaultKind ?? base.defaultKind,
+    colorFromSeed: colorFromSeed ?? base.colorFromSeed
+  )
+}

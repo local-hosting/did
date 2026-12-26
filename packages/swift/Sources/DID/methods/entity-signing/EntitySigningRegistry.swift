@@ -64,7 +64,21 @@ public let defaultEntitySigningRegistry = createEntitySigningRegistry(
 private let registryLock = NSLock()
 private var activeRegistry: EntitySigningRegistry = defaultEntitySigningRegistry
 
+private enum ScopedEntitySigningRegistry {
+  @TaskLocal static var current: EntitySigningRegistry?
+}
+
+/// Run `operation` with `registry` for this task and its child tasks, leaving the
+/// process-wide registry from `configureEntitySigningRegistry` untouched.
+public func withEntitySigningRegistry<R>(
+  _ registry: EntitySigningRegistry,
+  operation: () async throws -> R
+) async rethrows -> R {
+  try await ScopedEntitySigningRegistry.$current.withValue(registry, operation: operation)
+}
+
 public func getEntitySigningRegistry() -> EntitySigningRegistry {
+  if let scoped = ScopedEntitySigningRegistry.current { return scoped }
   registryLock.lock()
   defer { registryLock.unlock() }
   return activeRegistry

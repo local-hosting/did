@@ -24,3 +24,36 @@ public func truncateSigningDid(_ did: String) -> String {
   }
   return did
 }
+
+public enum SigningDidDisplayMode: String, Sendable {
+  case full
+  case truncated
+  case multibase
+}
+
+public func formatSigningDidDisplay(_ did: String, mode: SigningDidDisplayMode = .truncated) -> String {
+  switch mode {
+  case .full:
+    return did
+  case .truncated:
+    return truncateSigningDid(did)
+  case .multibase:
+    guard let multibase = extractMultibaseKeyString(did), !multibase.isEmpty else { return did }
+    return multibase
+  }
+}
+
+/// Display a signing DID from untrusted wire input; `—` when empty, throws when invalid.
+public func formatSigningDidFromWire(_ raw: String, mode: SigningDidDisplayMode = .truncated) throws -> String {
+  let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+  guard !trimmed.isEmpty else { return "—" }
+  return formatSigningDidDisplay(try requireSigningDid(trimmed), mode: mode)
+}
+
+/// Middle-ellipsis for any DID string (`max` characters including the ellipsis halves).
+public func truncateDid(_ did: String, max: Int = 24) -> String {
+  guard did.count > max else { return did }
+  let head = did.prefix(max / 2)
+  let tail = did.suffix((max + 1) / 2)
+  return "\(head)…\(tail)"
+}
