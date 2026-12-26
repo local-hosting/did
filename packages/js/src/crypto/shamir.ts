@@ -3,6 +3,7 @@
  * Apps own share holders and threshold policy.
  */
 
+import { isBytes } from '@noble/hashes/utils.js'
 import { createError } from '../error.js'
 import { generateSecureRandom } from './random.js'
 import type { ShamirShare } from '../types/crypto.js'
@@ -71,7 +72,7 @@ function assertShare(share: ShamirShare): void {
   if (!Number.isInteger(share.threshold) || share.threshold < MIN_THRESHOLD || share.threshold > MAX_SHARES) {
     throw createError('SHAMIR_THRESHOLD', `Threshold must be an integer ${MIN_THRESHOLD}–${MAX_SHARES}`)
   }
-  if (!(share.value instanceof Uint8Array) || share.value.byteLength === 0) {
+  if (!isBytes(share.value) || share.value.byteLength === 0) {
     throw createError('SHAMIR_SECRET', 'Share value must be a non-empty byte string')
   }
 }

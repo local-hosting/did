@@ -2,6 +2,7 @@
  * English BIP39 helpers. Callers own typed prefixes, alias wordlists, and HKDF domains.
  */
 
+import { isBytes } from '@noble/hashes/utils.js'
 import {
   entropyToMnemonic,
   generateMnemonic,
@@ -37,7 +38,7 @@ export function validateEnglishMnemonic(phrase: string): boolean {
 
 /** Encode entropy bytes as an English BIP39 phrase. */
 export function entropyToEnglishMnemonic(entropy: Uint8Array): string {
-  if (!(entropy instanceof Uint8Array)) {
+  if (!isBytes(entropy)) {
     throw createError('CRYPTO_BIP39_ENTROPY', 'BIP39 entropy must be a Uint8Array')
   }
   try {
