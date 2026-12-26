@@ -2,6 +2,7 @@
  * PBKDF2-HMAC-SHA256. Callers supply password, salt, iterations, and output length.
  */
 
+import { isBytes } from '@noble/hashes/utils.js'
 import { createError } from '../error.js'
 
 const PBKDF2_MAX_LENGTH = 1024
@@ -14,7 +15,7 @@ export async function pbkdf2Sha256(
   iterations: number,
   length: number
 ): Promise<Uint8Array> {
-  if (!(password instanceof Uint8Array) || !(salt instanceof Uint8Array)) {
+  if (!isBytes(password) || !isBytes(salt)) {
     throw createError('CRYPTO_PBKDF2_INPUT', 'PBKDF2 password and salt must be Uint8Array values')
   }
   if (!Number.isInteger(iterations) || iterations < 1 || iterations > PBKDF2_MAX_ITERATIONS) {
