@@ -3,6 +3,7 @@
  * For ECDH to one recipient public key, use {@link PrivateKey.encryptForRecipient}.
  */
 
+import { isBytes } from '@noble/hashes/utils.js'
 import { createError } from '../error.js'
 import {
   decodeBase64ToBytes,
@@ -121,10 +122,10 @@ function parseSharedKeyCiphertext(
 }
 
 function assertSharedKeyCiphertextBytes(payload: SharedKeyCiphertextBytes): void {
-  if (!(payload.iv instanceof Uint8Array) || payload.iv.byteLength !== AES_GCM_IV_LENGTH) {
+  if (!isBytes(payload.iv) || payload.iv.byteLength !== AES_GCM_IV_LENGTH) {
     throw createError('CRYPTO_SHARED_IV', `IV must be exactly ${AES_GCM_IV_LENGTH} bytes`)
   }
-  if (!(payload.ciphertext instanceof Uint8Array) || payload.ciphertext.byteLength < AES_GCM_TAG_LENGTH_BYTES) {
+  if (!isBytes(payload.ciphertext) || payload.ciphertext.byteLength < AES_GCM_TAG_LENGTH_BYTES) {
     throw createError(
       'CRYPTO_SHARED_TAGLEN',
       `Ciphertext must include a ${AES_GCM_TAG_LENGTH_BYTES}-byte auth tag`

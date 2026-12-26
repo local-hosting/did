@@ -6,7 +6,7 @@
 
 ```swift
 // Package.swift (consumer app) — root manifest resolves from the git tag
-.package(url: "https://github.com/local-hosting/did.git", exact: "0.2.6")
+.package(url: "https://github.com/local-hosting/did.git", exact: "0.2.7")
 
 // target dependencies:
 .product(name: "DID", package: "did")
