@@ -37,6 +37,7 @@ jobs:
               - '.yarnrc.yml'
             swift:
               - '.github/workflows/ci.yml'
+              - 'Package.swift'
               - 'packages/swift/**'
               - 'examples/swift/**'
               - 'scripts/build-swift-examples.sh'
@@ -70,12 +71,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
+            .build
             packages/swift/.build
             examples/swift/cli/.build
             ~/.cache/org.swift.swiftpm
-          key: ${{ runner.os }}-spm-${{ hashFiles('packages/swift/Package.swift', 'packages/swift/Package.resolved', 'examples/swift/cli/Package.swift', 'examples/swift/cli/Package.resolved') }}
+          key: ${{ runner.os }}-spm-${{ hashFiles('Package.swift', 'packages/swift/Package.swift', 'packages/swift/Package.resolved', 'examples/swift/cli/Package.swift', 'examples/swift/cli/Package.resolved') }}
           restore-keys: |
             ${{ runner.os }}-spm-
+      - name: Swift root manifest (git URL consumers)
+        run: swift build --target DID
       - name: Swift fixture smoke
         run: swift test --disable-xctest --package-path packages/swift
       - name: Swift consumer example CLI
